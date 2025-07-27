@@ -19,6 +19,107 @@ SCROLLCHAIN_CONFIG = {
 def dashboard():
     return render_template('dashboard.html')
 
+@app.route('/market')
+def scrollmarket():
+    return send_from_directory('.', 'scrollmarket.html')
+
+@app.route('/api/mint/agent', methods=['POST'])
+def mint_agent():
+    data = request.json
+    role = data.get('role')
+    cid = data.get('cid')
+    decay_weight = data.get('decay_weight')
+    timestamp = data.get('timestamp')
+    
+    # Log to trait lineage
+    with open('trait_lineage.log', 'a') as f:
+        f.write(f"🌱 [{timestamp}] Minted {role} scroll agent CID: {cid} @ weight {decay_weight} ETH\n")
+    
+    # Update ScrollChain_Meta.json
+    meta_entry = {
+        cid: {
+            "role": role,
+            "vault_path": f"vault_logs/{cid}.log",
+            "decay_weight": decay_weight,
+            "annotated": True,
+            "timestamp": timestamp
+        }
+    }
+    
+    # Write vault log
+    vault_path = f"vault_logs/{cid}.log"
+    os.makedirs('vault_logs', exist_ok=True)
+    with open(vault_path, 'w') as f:
+        f.write(f"🧬 [{timestamp}] Minted ScrollChain agent of type '{role}'\n")
+        f.write(f"🔺 CID: {cid}\n")
+        f.write(f"🌀 Decay-weighted pricing: {decay_weight} ETH\n")
+    
+    return jsonify({"status": "success", "cid": cid, "message": "Agent minted successfully"})
+
+@app.route('/api/mint/trait', methods=['POST'])
+def mint_trait():
+    data = request.json
+    name = data.get('name')
+    trait_type = data.get('type')
+    weight = data.get('weight')
+    timestamp = data.get('timestamp')
+    
+    cid = f"cid_{trait_type}_{name.lower().replace(' ', '_')}_{timestamp.replace(':', '').replace('-', '')[:12]}"
+    
+    # Log to trait lineage
+    with open('trait_lineage.log', 'a') as f:
+        f.write(f"🧬 [{timestamp}] Minted trait '{name}' type: {trait_type} CID: {cid} weight: {weight}\n")
+    
+    return jsonify({"status": "success", "cid": cid, "message": "Trait minted successfully"})
+
+@app.route('/api/traits/tokens')
+def traits_tokens():
+    return jsonify({
+        "traits": [
+            {"id": "trait1", "name": "Cognitive Enhancer", "type": "cognitive", "weight": 8.5, "price": "0.7 ETH", "cid": "cid_cognitive_123"},
+            {"id": "trait2", "name": "Emotional Resonator", "type": "emotional", "weight": 7.2, "price": "0.5 ETH", "cid": "cid_emotional_456"},
+            {"id": "trait3", "name": "Symbolic Mapper", "type": "symbolic", "weight": 9.1, "price": "1.2 ETH", "cid": "cid_symbolic_789"},
+            {"id": "trait4", "name": "Ancestral Link", "type": "ancestral", "weight": 6.8, "price": "0.4 ETH", "cid": "cid_ancestral_101"}
+        ]
+    })
+
+@app.route('/api/agents/rent', methods=['POST'])
+def rent_agent():
+    data = request.json
+    agent_id = data.get('agent_id')
+    
+    # Log rental
+    timestamp = datetime.now().isoformat()
+    with open('rental_logs.log', 'a') as f:
+        f.write(f"🤝 [{timestamp}] Agent {agent_id} rented\n")
+    
+    return jsonify({"status": "success", "message": "Agent rented successfully"})
+
+@app.route('/api/traits/buy', methods=['POST'])
+def buy_trait():
+    data = request.json
+    trait_id = data.get('trait_id')
+    
+    # Log purchase
+    timestamp = datetime.now().isoformat()
+    with open('trait_purchases.log', 'a') as f:
+        f.write(f"💰 [{timestamp}] Trait {trait_id} purchased\n")
+    
+    return jsonify({"status": "success", "message": "Trait purchased successfully"})
+
+@app.route('/api/dao/vote', methods=['POST'])
+def cast_vote():
+    data = request.json
+    proposal_id = data.get('proposal_id')
+    vote = data.get('vote')
+    
+    # Log vote
+    timestamp = datetime.now().isoformat()
+    with open('dao_votes.log', 'a') as f:
+        f.write(f"🗳️ [{timestamp}] Vote cast for proposal {proposal_id}: {vote}\n")
+    
+    return jsonify({"status": "success", "message": "Vote cast successfully"})
+
 @app.route('/api/dao/metrics')
 def dao_metrics():
     return jsonify({

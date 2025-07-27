@@ -1,0 +1,263 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScrollMarket | Mnemonic DAO & Trait Commerce</title>
+    <link rel="stylesheet" href="static/css/scrollmarket.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="market-container">
+        <!-- Header -->
+        <header class="market-header">
+            <div class="header-content">
+                <h1><i class="fas fa-scroll"></i> ScrollMarket</h1>
+                <p>Exchange mnemonic-weighted traits, agents & vault-bound tokens</p>
+                <div class="header-stats">
+                    <div class="stat">
+                        <span class="label">Active Agents:</span>
+                        <span class="value" id="active-agents">47</span>
+                    </div>
+                    <div class="stat">
+                        <span class="label">Total Volume:</span>
+                        <span class="value" id="total-volume">2.4M ETH</span>
+                    </div>
+                    <div class="stat">
+                        <span class="label">DAO Treasury:</span>
+                        <span class="value" id="dao-treasury">$1.8M</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="market-nav">
+            <ul class="nav-menu">
+                <li class="nav-item active" data-section="dashboard">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </li>
+                <li class="nav-item" data-section="agents">
+                    <i class="fas fa-robot"></i> Agent Marketplace
+                </li>
+                <li class="nav-item" data-section="traits">
+                    <i class="fas fa-dna"></i> Trait Exchange
+                </li>
+                <li class="nav-item" data-section="dao">
+                    <i class="fas fa-vote-yea"></i> DAO Governance
+                </li>
+                <li class="nav-item" data-section="vault">
+                    <i class="fas fa-vault"></i> Vault Analytics
+                </li>
+                <li class="nav-item" data-section="mint">
+                    <i class="fas fa-coins"></i> Mint Center
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="market-main">
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="market-section active">
+                <div class="section-header">
+                    <h2>Market Overview</h2>
+                    <button class="btn-primary" onclick="refreshMarketData()">
+                        <i class="fas fa-sync"></i> Refresh
+                    </button>
+                </div>
+                
+                <div class="dashboard-grid">
+                    <div class="market-card">
+                        <h3>Top Performing Agents</h3>
+                        <div id="top-agents"></div>
+                    </div>
+                    
+                    <div class="market-card">
+                        <h3>Recent Trait Mints</h3>
+                        <div id="recent-mints"></div>
+                    </div>
+                    
+                    <div class="market-card">
+                        <h3>DAO Activity</h3>
+                        <div id="dao-activity"></div>
+                    </div>
+                    
+                    <div class="market-card">
+                        <h3>Revenue Streams</h3>
+                        <canvas id="revenueChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Agent Marketplace Section -->
+            <section id="agents" class="market-section">
+                <div class="section-header">
+                    <h2>Agent Marketplace</h2>
+                    <div class="filter-controls">
+                        <select id="agent-filter">
+                            <option value="all">All Agents</option>
+                            <option value="seer">Seer Agents</option>
+                            <option value="mapper">Mapper Agents</option>
+                            <option value="rescriber">Rescriber Agents</option>
+                        </select>
+                        <button class="btn-primary" onclick="deployNewAgent()">
+                            <i class="fas fa-plus"></i> Deploy Agent
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="agents-marketplace" id="agents-marketplace"></div>
+            </section>
+
+            <!-- Trait Exchange Section -->
+            <section id="traits" class="market-section">
+                <div class="section-header">
+                    <h2>Trait Token Exchange</h2>
+                    <button class="btn-primary" onclick="openMintModal()">
+                        <i class="fas fa-magic"></i> Mint New Trait
+                    </button>
+                </div>
+                
+                <div class="trait-exchange">
+                    <div class="token-grid" id="token-grid"></div>
+                </div>
+            </section>
+
+            <!-- DAO Governance Section -->
+            <section id="dao" class="market-section">
+                <div class="section-header">
+                    <h2>DAO Governance Panel</h2>
+                    <button class="btn-primary" onclick="createProposal()">
+                        <i class="fas fa-gavel"></i> Create Proposal
+                    </button>
+                </div>
+                
+                <div class="dao-dashboard">
+                    <div class="dao-metrics">
+                        <div class="metric-card">
+                            <h4>Active Proposals</h4>
+                            <span class="metric-value" id="active-proposals">12</span>
+                        </div>
+                        <div class="metric-card">
+                            <h4>Total Votes</h4>
+                            <span class="metric-value" id="total-votes">1,847</span>
+                        </div>
+                        <div class="metric-card">
+                            <h4>Participation Rate</h4>
+                            <span class="metric-value" id="participation-rate">78%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="proposals-list" id="proposals-list"></div>
+                </div>
+            </section>
+
+            <!-- Vault Analytics Section -->
+            <section id="vault" class="market-section">
+                <div class="section-header">
+                    <h2>Vault & CID Analytics</h2>
+                    <button class="btn-primary" onclick="exportVaultData()">
+                        <i class="fas fa-download"></i> Export Data
+                    </button>
+                </div>
+                
+                <div class="vault-insights">
+                    <div class="vault-metrics">
+                        <div class="vault-card">
+                            <h4>Total Vault Value</h4>
+                            <span class="value">$4.2M</span>
+                        </div>
+                        <div class="vault-card">
+                            <h4>Active CIDs</h4>
+                            <span class="value">1,247</span>
+                        </div>
+                        <div class="vault-card">
+                            <h4>Entropy Score</h4>
+                            <span class="value">8.88</span>
+                        </div>
+                    </div>
+                    
+                    <div class="vault-logs" id="vault-logs"></div>
+                </div>
+            </section>
+
+            <!-- Mint Center Section -->
+            <section id="mint" class="market-section">
+                <div class="section-header">
+                    <h2>Scroll Agent Mint Center</h2>
+                    <div class="mint-stats">
+                        <span>Total Minted: <strong id="total-minted">347</strong></span>
+                        <span>Today: <strong id="today-minted">23</strong></span>
+                    </div>
+                </div>
+                
+                <div class="mint-interface">
+                    <div class="role-selector">
+                        <h3>Select Agent Role</h3>
+                        <div class="role-options">
+                            <div class="role-card" data-role="seer">
+                                <i class="fas fa-eye"></i>
+                                <h4>Seer</h4>
+                                <p>Predictive analytics & future mapping</p>
+                                <span class="price">0.8 ETH</span>
+                            </div>
+                            <div class="role-card" data-role="mapper">
+                                <i class="fas fa-map"></i>
+                                <h4>Mapper</h4>
+                                <p>Data visualization & system mapping</p>
+                                <span class="price">0.6 ETH</span>
+                            </div>
+                            <div class="role-card" data-role="rescriber">
+                                <i class="fas fa-pen-fancy"></i>
+                                <h4>Rescriber</h4>
+                                <p>Content generation & documentation</p>
+                                <span class="price">0.4 ETH</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mint-controls">
+                        <button class="btn-primary btn-large" onclick="mintScrollAgent()" disabled id="mint-btn">
+                            <i class="fas fa-magic"></i> Mint Agent
+                        </button>
+                        <div class="mint-preview" id="mint-preview"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Mint Modal -->
+    <div id="mint-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeMintModal()">&times;</span>
+            <h3>Mint New Trait Token</h3>
+            <form id="mint-form">
+                <div class="form-group">
+                    <label for="trait-name">Trait Name:</label>
+                    <input type="text" id="trait-name" required>
+                </div>
+                <div class="form-group">
+                    <label for="trait-type">Trait Type:</label>
+                    <select id="trait-type" required>
+                        <option value="">Select Type</option>
+                        <option value="cognitive">Cognitive</option>
+                        <option value="emotional">Emotional</option>
+                        <option value="symbolic">Symbolic</option>
+                        <option value="ancestral">Ancestral</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="mnemonic-weight">Mnemonic Weight:</label>
+                    <input type="number" id="mnemonic-weight" min="1" max="10" step="0.1" value="5.0">
+                </div>
+                <button type="submit" class="btn-primary">Mint Trait</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="static/js/scrollmarket.js"></script>
+</body>
+</html>
