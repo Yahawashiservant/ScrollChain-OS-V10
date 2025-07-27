@@ -1,4 +1,3 @@
-
 class ScrollMarket {
     constructor() {
         this.selectedRole = null;
@@ -26,7 +25,7 @@ class ScrollMarket {
             item.addEventListener('click', () => {
                 const section = item.dataset.section;
                 this.switchSection(section);
-                
+
                 navItems.forEach(nav => nav.classList.remove('active'));
                 item.classList.add('active');
             });
@@ -37,7 +36,7 @@ class ScrollMarket {
         document.querySelectorAll('.market-section').forEach(sec => {
             sec.classList.remove('active');
         });
-        
+
         document.getElementById(section).classList.add('active');
         this.currentSection = section;
         this.loadSectionData(section);
@@ -168,15 +167,15 @@ class ScrollMarket {
     setupRoleSelection() {
         const roleCards = document.querySelectorAll('.role-card');
         const mintBtn = document.getElementById('mint-btn');
-        
+
         roleCards.forEach(card => {
             card.addEventListener('click', () => {
                 roleCards.forEach(c => c.classList.remove('selected'));
                 card.classList.add('selected');
-                
+
                 this.selectedRole = card.dataset.role;
                 mintBtn.disabled = false;
-                
+
                 this.updateMintPreview();
             });
         });
@@ -229,7 +228,7 @@ class ScrollMarket {
             });
 
             const result = await response.json();
-            
+
             if (result.status === 'success') {
                 // Add to glyph pulse data
                 this.glyphPulse.push({ 
@@ -267,14 +266,14 @@ class ScrollMarket {
 
                 // Update vault grid table
                 this.updateVaultGrid();
-                
+
                 // Update glyph metrics
                 this.renderGlyphMetrics();
-                
+
                 this.showNotification('Agent minted successfully!', 'success');
                 this.updateStats();
                 this.loadAgents();
-                
+
                 // Reset selection
                 document.querySelectorAll('.role-card').forEach(c => c.classList.remove('selected'));
                 document.getElementById('mint-btn').disabled = true;
@@ -291,7 +290,7 @@ class ScrollMarket {
     async mintTrait() {
         const form = document.getElementById('mint-form');
         const formData = new FormData(form);
-        
+
         const traitData = {
             name: formData.get('trait-name'),
             type: formData.get('trait-type'),
@@ -307,7 +306,7 @@ class ScrollMarket {
             });
 
             const result = await response.json();
-            
+
             if (result.status === 'success') {
                 this.showNotification('Trait minted successfully!', 'success');
                 this.closeMintModal();
@@ -331,7 +330,7 @@ class ScrollMarket {
             });
 
             const result = await response.json();
-            
+
             if (result.status === 'success') {
                 this.showNotification('Agent rented successfully!', 'success');
                 this.updateStats();
@@ -353,7 +352,7 @@ class ScrollMarket {
             });
 
             const result = await response.json();
-            
+
             if (result.status === 'success') {
                 this.showNotification('Trait purchased successfully!', 'success');
                 this.updateStats();
@@ -375,7 +374,7 @@ class ScrollMarket {
             });
 
             const result = await response.json();
-            
+
             if (result.status === 'success') {
                 this.showNotification('Vote cast successfully!', 'success');
                 this.loadProposals(); // Refresh proposals
@@ -497,7 +496,7 @@ class ScrollMarket {
             console.log('🔮 Loading external glyph pulse data...');
             this.integrateExternalGlyphData();
         }
-        
+
         this.renderMnemonicChart();
         this.renderRoleDistributionChart();
         this.renderCidActivityChart();
@@ -521,7 +520,7 @@ class ScrollMarket {
                     });
                 }
             });
-            
+
             // Update vault entries
             this.updateVaultGrid();
             console.log('✅ External glyph data integrated');
@@ -871,7 +870,7 @@ class ScrollMarket {
                 { type: 'info', message: 'DAO proposal voting ends in 2 hours' },
                 { type: 'success', message: 'Trait bundle sold for 2.4 ETH' }
             ];
-            
+
             const randomNotification = notifications[Math.floor(Math.random() * notifications.length)];
             this.showNotification(randomNotification.message, randomNotification.type);
         }, 45000);
@@ -939,7 +938,7 @@ class ScrollMarket {
     }
 
     // Utility functions
-    refreshMarketData() {
+    refreshMarketData(){
         this.loadInitialData();
         this.showNotification('Market data refreshed', 'success');
     }
@@ -986,10 +985,91 @@ function exportVaultData() {
     scrollMarket.exportVaultData();
 }
 
+// Enhanced minting with glyph metrics and DAO deployment
+async function mintAgent() {
+    const role = document.getElementById('agentRole').value;
+    const timestamp = new Date().toISOString();
+    const cid = `cid_${role.toLowerCase()}_agent_scroll_${timestamp}`;
+    const decay_weight = (Math.random() * 5 + 5).toFixed(2); // 5-10 ETH range
+
+    try {
+        const response = await fetch('/api/mint/agent', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role, cid, decay_weight, timestamp })
+        });
+
+        const result = await response.json();
+
+        if (result.status === 'success') {
+            alert(`✅ Agent minted successfully!\nCID: ${result.cid}\nGlyph Metrics: Resonance ${result.glyph_metrics.resonance_score}`);
+
+            // Auto-deploy DAO if role is governance-related
+            if (role === "Governance" || role === "Legal" || role === "DAO Manager") {
+                await deployDAO(role);
+            }
+
+            loadVaultGrid(); // Refresh vault display
+            updateGlyphMetrics(); // Update charts
+            await syncVault(); // Sync vault state
+        }
+    } catch (error) {
+        alert('❌ Minting failed: ' + error.message);
+    }
+}
+
+// Deploy DAO functionality
+async function deployDAO(daoType) {
+    try {
+        const response = await fetch('/api/deploy/dao', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                dao_name: `${daoType} DAO`,
+                dao_type: daoType.toLowerCase()
+            })
+        });
+
+        const result = await response.json();
+
+        if (result.status === 'success') {
+            console.log(`🏛️ DAO deployed: ${result.dao_cid}`);
+            updateDAOGrid();
+        }
+    } catch (error) {
+        console.error('DAO deployment failed:', error);
+    }
+}
+
+// Vault synchronization
+async function syncVault() {
+    try {
+        await fetch('/api/vault/sync', { method: 'POST' });
+        console.log('🔄 Vault synchronized');
+    } catch (error) {
+        console.error('Vault sync failed:', error);
+    }
+}
+
+function loadVaultGrid() {
+    // Placeholder function - implement your logic here to refresh the vault display
+    console.log("Vault grid loaded (placeholder)");
+}
+
+function updateGlyphMetrics() {
+    // Placeholder function - implement your logic here to update charts
+    console.log("Glyph metrics updated (placeholder)");
+}
+
+function updateDAOGrid() {
+    // Placeholder function - implement logic to refresh the DAO grid after deployment
+    console.log("DAO grid updated (placeholder)");
+}
+
 // Form submission handler
 document.addEventListener('DOMContentLoaded', () => {
     window.scrollMarket = new ScrollMarket();
-    
+
     // Setup form submission
     const mintForm = document.getElementById('mint-form');
     if (mintForm) {

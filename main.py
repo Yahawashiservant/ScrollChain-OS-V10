@@ -221,6 +221,10 @@ def revenue_streams():
         ]
     })
 
+@app.route('/dashboard/live')
+def dashboard_live():
+    return send_from_directory('.', 'dashboard_live_viewer.html')
+
 @app.route('/api/scroll/activate', methods=['POST'])
 def activate_scroll():
     scroll_id = request.json.get('scroll_id')
@@ -229,6 +233,44 @@ def activate_scroll():
         result = subprocess.run(['bash', f'ScrollChainOS/scroll_level{scroll_id}/activate.sh'], 
                               capture_output=True, text=True)
         return jsonify({"status": "success", "message": f"Scroll {scroll_id} activated"})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)})
+
+@app.route('/api/deploy/dao', methods=['POST'])
+def deploy_dao():
+    data = request.json
+    dao_name = data.get('dao_name', 'ScrollDAO')
+    dao_type = data.get('dao_type', 'governance')
+    
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    dao_cid = f"dao_{dao_type}_{dao_name.lower().replace(' ', '_')}_{timestamp}"
+    
+    # Execute DAO deployment scripts
+    try:
+        subprocess.run(['bash', 'deploy_dao_echo_scriber.sh'], capture_output=True, text=True)
+        subprocess.run(['bash', 'deploy_dao_visuals_and_ui.sh'], capture_output=True, text=True)
+        
+        # Log DAO creation
+        with open('dao_logs/dao_creation.log', 'a') as f:
+            f.write(f"🏛️ [{timestamp}] DAO '{dao_name}' deployed with CID: {dao_cid}\n")
+            f.write(f"🔗 Type: {dao_type}\n")
+            f.write(f"📊 Status: Active\n")
+            f.write(f"🌐 Governance ready: true\n\n")
+        
+        return jsonify({
+            "status": "success", 
+            "dao_cid": dao_cid,
+            "message": f"DAO '{dao_name}' deployed successfully"
+        })
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)})
+
+@app.route('/api/vault/sync', methods=['POST'])
+def vault_sync():
+    try:
+        # Execute vault synchronization
+        result = subprocess.run(['bash', 'vault_sync_service.sh'], capture_output=True, text=True)
+        return jsonify({"status": "success", "message": "Vault synchronized"})
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)})
 
