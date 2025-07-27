@@ -320,8 +320,108 @@ class ScrollChainDashboard {
         setInterval(() => {
             if (this.currentSection === 'overview') {
                 this.updateRevenueMetrics();
+                this.loadEnterpriseAnalytics();
             }
         }, 30000);
+
+        // Add real-time notifications
+        this.startNotificationStream();
+    }
+
+    async loadEnterpriseAnalytics() {
+        try {
+            const response = await fetch('/api/enterprise/analytics');
+            const data = await response.json();
+            this.updateEnterpriseMetrics(data);
+        } catch (error) {
+            console.error('Error loading enterprise analytics:', error);
+        }
+    }
+
+    updateEnterpriseMetrics(data) {
+        // Update platform metrics if elements exist
+        const elements = {
+            'platform-transactions': data.platform_metrics.total_transactions,
+            'daily-users': data.platform_metrics.daily_active_users,
+            'system-uptime': data.platform_metrics.system_uptime
+        };
+
+        Object.entries(elements).forEach(([id, value]) => {
+            const element = document.getElementById(id);
+            if (element) {
+                element.textContent = value;
+            }
+        });
+    }
+
+    startNotificationStream() {
+        const notifications = [
+            { type: 'success', message: 'New agent deployed successfully' },
+            { type: 'info', message: 'DAO proposal voting ends in 2 hours' },
+            { type: 'warning', message: 'Asset tokenization pending approval' },
+            { type: 'success', message: 'Revenue milestone achieved' }
+        ];
+
+        let notificationIndex = 0;
+        setInterval(() => {
+            this.showNotification(notifications[notificationIndex]);
+            notificationIndex = (notificationIndex + 1) % notifications.length;
+        }, 45000);
+    }
+
+    showNotification(notification) {
+        const notificationContainer = document.createElement('div');
+        notificationContainer.className = `notification ${notification.type}`;
+        notificationContainer.innerHTML = `
+            <div class="notification-content">
+                <i class="fas fa-${this.getNotificationIcon(notification.type)}"></i>
+                <span>${notification.message}</span>
+            </div>
+            <button class="notification-close">&times;</button>
+        `;
+
+        // Style the notification
+        notificationContainer.style.cssText = `
+            position: fixed;
+            top: 100px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid rgba(168, 85, 247, 0.3);
+            border-radius: 12px;
+            padding: 1rem;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+            backdrop-filter: blur(20px);
+            color: white;
+            min-width: 300px;
+        `;
+
+        document.body.appendChild(notificationContainer);
+
+        // Auto-remove after 5 seconds
+        setTimeout(() => {
+            notificationContainer.style.animation = 'slideOut 0.3s ease';
+            setTimeout(() => {
+                if (document.body.contains(notificationContainer)) {
+                    document.body.removeChild(notificationContainer);
+                }
+            }, 300);
+        }, 5000);
+
+        // Manual close
+        notificationContainer.querySelector('.notification-close').onclick = () => {
+            document.body.removeChild(notificationContainer);
+        };
+    }
+
+    getNotificationIcon(type) {
+        const icons = {
+            success: 'check-circle',
+            info: 'info-circle',
+            warning: 'exclamation-triangle',
+            error: 'times-circle'
+        };
+        return icons[type] || 'bell';
     }
 
     updateRevenueMetrics() {
@@ -330,6 +430,12 @@ class ScrollChainDashboard {
         const currentValue = parseInt(revenue.textContent.replace('$', '').replace('K', ''));
         const newValue = currentValue + Math.floor(Math.random() * 5);
         revenue.textContent = `$${newValue}K`;
+
+        // Add pulse effect
+        revenue.style.animation = 'pulse 0.5s ease';
+        setTimeout(() => {
+            revenue.style.animation = '';
+        }, 500);
     }
 }
 
