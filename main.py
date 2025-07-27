@@ -1,0 +1,108 @@
+
+from flask import Flask, render_template, jsonify, request, send_from_directory
+import json
+import os
+import subprocess
+from datetime import datetime
+import uuid
+
+app = Flask(__name__, static_folder='static', template_folder='templates')
+
+# ScrollChain configuration
+SCROLLCHAIN_CONFIG = {
+    "name": "ScrollChain Enterprise Platform",
+    "version": "v2.0",
+    "features": ["Asset Management", "Tokenization", "Securitization", "NFTs", "DAOs", "Agent Marketplace"]
+}
+
+@app.route('/')
+def dashboard():
+    return render_template('dashboard.html')
+
+@app.route('/api/dao/metrics')
+def dao_metrics():
+    return jsonify({
+        "total_daos": 7,
+        "active_proposals": 12,
+        "total_votes": 156,
+        "treasury_value": "$2.4M",
+        "recent_proposals": [
+            {"id": 1, "title": "Mint IP Assets", "votes": 42, "status": "active"},
+            {"id": 2, "title": "Create SubDAO", "votes": 36, "status": "active"},
+            {"id": 3, "title": "Escrow Activation", "votes": 28, "status": "pending"}
+        ]
+    })
+
+@app.route('/api/agents/marketplace')
+def agents_marketplace():
+    return jsonify({
+        "active_agents": [
+            {"id": "glyph01", "name": "Legal AI Agent", "traits": ["Legal AI", "Symbolic Arbitration"], "fee": "45 tokens", "revenue": "$12.3K"},
+            {"id": "glyph03", "name": "Supply Chain Oracle", "traits": ["Supply Chain Oracle", "IP Tracer"], "fee": "60 tokens", "revenue": "$18.7K"},
+            {"id": "glyph09", "name": "Education Synthesizer", "traits": ["Education Synthesizer"], "fee": "30 tokens", "revenue": "$8.9K"},
+            {"id": "glyph15", "name": "Asset Manager", "traits": ["Portfolio Analysis", "Risk Assessment"], "fee": "85 tokens", "revenue": "$24.1K"},
+            {"id": "glyph21", "name": "NFT Creator", "traits": ["Art Generation", "Metadata Binding"], "fee": "55 tokens", "revenue": "$15.6K"}
+        ]
+    })
+
+@app.route('/api/assets/portfolio')
+def assets_portfolio():
+    return jsonify({
+        "total_value": "$8.7M",
+        "assets": [
+            {"type": "Real Estate", "value": "$3.2M", "growth": "+12.5%"},
+            {"type": "IP Assets", "value": "$2.1M", "growth": "+18.3%"},
+            {"type": "Tokenized Securities", "value": "$1.8M", "growth": "+7.2%"},
+            {"type": "NFT Collections", "value": "$1.0M", "growth": "+45.1%"},
+            {"type": "DAO Governance Tokens", "value": "$0.6M", "growth": "+23.7%"}
+        ]
+    })
+
+@app.route('/api/tokenization/opportunities')
+def tokenization_opportunities():
+    return jsonify({
+        "opportunities": [
+            {"id": 1, "asset": "Commercial Property Portfolio", "value": "$5.2M", "tokens": 5200, "apy": "8.5%"},
+            {"id": 2, "asset": "IP Patent Bundle", "value": "$1.8M", "tokens": 1800, "apy": "12.3%"},
+            {"id": 3, "asset": "Art Collection", "value": "$950K", "tokens": 950, "apy": "15.7%"},
+            {"id": 4, "asset": "Music Royalties", "value": "$720K", "tokens": 720, "apy": "9.8%"}
+        ]
+    })
+
+@app.route('/api/nft/collections')
+def nft_collections():
+    return jsonify({
+        "collections": [
+            {"name": "ScrollChain Genesis", "floor": "2.4 ETH", "volume": "156 ETH", "items": 1000},
+            {"name": "Glyph Agents", "floor": "0.8 ETH", "volume": "89 ETH", "items": 500},
+            {"name": "Trait Bundles", "floor": "0.3 ETH", "volume": "45 ETH", "items": 2000},
+            {"name": "DAO Membership", "floor": "1.2 ETH", "volume": "67 ETH", "items": 300}
+        ]
+    })
+
+@app.route('/api/revenue/streams')
+def revenue_streams():
+    return jsonify({
+        "total_monthly": "$340K",
+        "streams": [
+            {"source": "Agent Marketplace", "revenue": "$125K", "growth": "+28%"},
+            {"source": "Asset Management Fees", "revenue": "$89K", "growth": "+15%"},
+            {"source": "Tokenization Services", "revenue": "$67K", "growth": "+35%"},
+            {"source": "NFT Royalties", "revenue": "$34K", "growth": "+52%"},
+            {"source": "DAO Governance Fees", "revenue": "$25K", "growth": "+18%"}
+        ]
+    })
+
+@app.route('/api/scroll/activate', methods=['POST'])
+def activate_scroll():
+    scroll_id = request.json.get('scroll_id')
+    try:
+        # Execute scroll activation
+        result = subprocess.run(['bash', f'ScrollChainOS/scroll_level{scroll_id}/activate.sh'], 
+                              capture_output=True, text=True)
+        return jsonify({"status": "success", "message": f"Scroll {scroll_id} activated"})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)})
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=5000, debug=True)
