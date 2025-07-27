@@ -1,4 +1,3 @@
-
 /* ScrollMarket CSS */
 * {
     margin: 0;
@@ -636,36 +635,36 @@ body {
     .header-stats {
         gap: 1rem;
     }
-    
+
     .nav-menu {
         gap: 1rem;
     }
-    
+
     .nav-item {
         padding: 0.8rem 1rem;
         font-size: 0.9rem;
     }
-    
+
     .dashboard-grid {
         grid-template-columns: 1fr;
     }
-    
+
     .mint-interface {
         grid-template-columns: 1fr;
     }
-    
+
     .role-options {
         grid-template-columns: 1fr;
     }
-    
+
     .metrics-grid {
         grid-template-columns: 1fr;
     }
-    
+
     .vault-grid-container {
         padding: 1rem;
     }
-    
+
     .vault-table th,
     .vault-table td {
         padding: 0.5rem;
@@ -704,4 +703,77 @@ body {
 
 .pulse {
     animation: pulse 2s infinite;
+}
+
+.vault-table tbody tr.new-entry {
+    animation: highlightEntry 0.5s ease;
+}
+
+.coherence-display {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 200px;
+    position: relative;
+}
+
+.coherence-value {
+    font-size: 3rem;
+    font-weight: bold;
+    color: #a855f7;
+    text-shadow: 0 0 20px rgba(168, 85, 247, 0.5);
+    margin-bottom: 10px;
+}
+
+.coherence-status {
+    font-size: 1.2rem;
+    color: #22c55e;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+}
+
+.coherence-pulse {
+    width: 60px;
+    height: 60px;
+    border: 2px solid #a855f7;
+    border-radius: 50%;
+    position: relative;
+    animation: coherencePulse 2s infinite;
+}
+
+.coherence-pulse::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 20px;
+    height: 20px;
+    background: #a855f7;
+    border-radius: 50%;
+    animation: coherenceCore 1s infinite alternate;
+}
+
+@keyframes coherencePulse {
+    0%, 100% { 
+        transform: scale(1);
+        border-color: #a855f7;
+    }
+    50% { 
+        transform: scale(1.1);
+        border-color: #3b82f6;
+    }
+}
+
+@keyframes coherenceCore {
+    0% { 
+        background: #a855f7;
+        transform: translate(-50%, -50%) scale(1);
+    }
+    100% { 
+        background: #22c55e;
+        transform: translate(-50%, -50%) scale(1.2);
+    }
 }

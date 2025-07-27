@@ -492,10 +492,99 @@ class ScrollMarket {
     }
 
     renderGlyphMetrics() {
+        // Load external glyph pulse data if available
+        if (window.glyphPulseData) {
+            console.log('🔮 Loading external glyph pulse data...');
+            this.integrateExternalGlyphData();
+        }
+        
         this.renderMnemonicChart();
         this.renderRoleDistributionChart();
         this.renderCidActivityChart();
         this.renderDecayTrendChart();
+        this.renderVaultEntropyChart();
+    }
+
+    integrateExternalGlyphData() {
+        if (window.glyphPulseData && window.glyphPulseData.cidMetrics) {
+            // Merge external CID metrics with existing pulse data
+            window.glyphPulseData.cidMetrics.forEach(external => {
+                const existing = this.glyphPulse.find(p => p.cid === external.cid);
+                if (!existing) {
+                    this.glyphPulse.push({
+                        cid: external.cid,
+                        role: external.cid.includes('seer') ? 'seer' : 
+                              external.cid.includes('mapper') ? 'mapper' : 'rescriber',
+                        timestamp: new Date().toISOString(),
+                        decayWeight: parseFloat(external.weight),
+                        status: external.status || 'active'
+                    });
+                }
+            });
+            
+            // Update vault entries
+            this.updateVaultGrid();
+            console.log('✅ External glyph data integrated');
+        }
+    }
+
+    renderVaultEntropyChart() {
+        const ctx = document.getElementById("entropyChart");
+        if (!ctx) return;
+
+        if (this.charts.entropy) {
+            this.charts.entropy.destroy();
+        }
+
+        // Calculate entropy trend over time
+        const entropyData = this.glyphPulse.map((entry, index) => ({
+            x: index,
+            y: this.calculateEntropy(entry.decayWeight, index)
+        }));
+
+        this.charts.entropy = new Chart(ctx, {
+            type: "line",
+            data: {
+                datasets: [{
+                    label: "Vault Entropy Score",
+                    data: entropyData,
+                    borderColor: "#f59e0b",
+                    backgroundColor: "rgba(245, 158, 11, 0.2)",
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: "#f59e0b",
+                    pointBorderColor: "#ffffff",
+                    pointBorderWidth: 2,
+                    pointRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: '#ffffff' } }
+                },
+                scales: {
+                    y: { 
+                        min: 6,
+                        max: 10,
+                        ticks: { color: '#ffffff' },
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                    },
+                    x: { 
+                        ticks: { color: '#ffffff' },
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                    }
+                }
+            }
+        });
+    }
+
+    calculateEntropy(weight, index) {
+        // Dynamic entropy calculation based on weight and position
+        const baseEntropy = 8.88;
+        const variance = (Math.sin(index * 0.1) * 0.5) + (weight * 0.05);
+        return Math.max(6, Math.min(10, baseEntropy + variance));
     }
 
     renderMnemonicChart() {

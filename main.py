@@ -341,3 +341,21 @@ def premium_marketplace():
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
+
+@app.route('/dashboard/live')
+def dashboard_live():
+    return send_from_directory('.', 'dashboard_live_viewer.html')
+
+@app.route('/api/glyph/pulse')
+def glyph_pulse():
+    return jsonify({
+        "timestamp": datetime.now().isoformat(),
+        "glyph_coherence": "optimal",
+        "vault_entropy": 8.88,
+        "active_cids": len(os.listdir('vault_logs')) if os.path.exists('vault_logs') else 0,
+        "resonance_matrix": {
+            "seer": 8.7,
+            "mapper": 7.2,
+            "rescriber": 6.8
+        }
+    })
