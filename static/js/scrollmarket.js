@@ -6,6 +6,9 @@ class ScrollMarket {
         this.agents = [];
         this.traits = [];
         this.proposals = [];
+        this.glyphPulse = [];
+        this.vaultEntries = [];
+        this.charts = {};
         this.init();
     }
 
@@ -228,9 +231,49 @@ class ScrollMarket {
             const result = await response.json();
             
             if (result.status === 'success') {
+                // Add to glyph pulse data
+                this.glyphPulse.push({ 
+                    cid, 
+                    role: this.selectedRole, 
+                    timestamp, 
+                    decayWeight: parseFloat(decayWeight),
+                    status: 'active'
+                });
+
+                // Add to vault entries
+                this.vaultEntries.push({
+                    role: this.selectedRole,
+                    cid,
+                    weight: decayWeight,
+                    timestamp: timestamp.split('T')[1].slice(0,8),
+                    status: 'active'
+                });
+
+                // Update token grid
+                const tokenGrid = document.getElementById("token-grid");
+                const tokenDiv = document.createElement("div");
+                tokenDiv.className = "token pulse-glow";
+                tokenDiv.innerHTML = `
+                    <h4>${this.selectedRole} Agent</h4>
+                    <div class="trait-type">${this.selectedRole.toLowerCase()}</div>
+                    <div class="trait-weight">Weight: ${decayWeight}</div>
+                    <div class="trait-price">${decayWeight} ETH</div>
+                    <div class="trait-cid">CID: ${cid}</div>
+                    <button class="btn-primary" onclick="scrollMarket.rentAgent('${cid}')">
+                        <i class="fas fa-handshake"></i> Rent
+                    </button>
+                `;
+                tokenGrid.appendChild(tokenDiv);
+
+                // Update vault grid table
+                this.updateVaultGrid();
+                
+                // Update glyph metrics
+                this.renderGlyphMetrics();
+                
                 this.showNotification('Agent minted successfully!', 'success');
                 this.updateStats();
-                this.loadAgents(); // Refresh agent list
+                this.loadAgents();
                 
                 // Reset selection
                 document.querySelectorAll('.role-card').forEach(c => c.classList.remove('selected'));
@@ -419,6 +462,245 @@ class ScrollMarket {
         }
     }
 
+    updateVaultGrid() {
+        const vaultTable = document.querySelector("#vault-table tbody");
+        if (!vaultTable) return;
+
+        // Clear existing rows
+        vaultTable.innerHTML = '';
+
+        // Add all vault entries
+        this.vaultEntries.forEach((entry, index) => {
+            const row = document.createElement("tr");
+            row.className = index === this.vaultEntries.length - 1 ? 'new-entry' : '';
+            row.innerHTML = `
+                <td>${entry.role}</td>
+                <td title="${entry.cid}">${entry.cid.substring(0, 20)}...</td>
+                <td>${entry.weight} ETH</td>
+                <td>${entry.timestamp}</td>
+                <td><span class="status-${entry.status}">${entry.status}</span></td>
+            `;
+            vaultTable.appendChild(row);
+        });
+
+        // Remove animation class after animation completes
+        setTimeout(() => {
+            document.querySelectorAll('.new-entry').forEach(row => {
+                row.classList.remove('new-entry');
+            });
+        }, 500);
+    }
+
+    renderGlyphMetrics() {
+        this.renderMnemonicChart();
+        this.renderRoleDistributionChart();
+        this.renderCidActivityChart();
+        this.renderDecayTrendChart();
+    }
+
+    renderMnemonicChart() {
+        const ctx = document.getElementById("glyphChart");
+        if (!ctx) return;
+
+        if (this.charts.glyph) {
+            this.charts.glyph.destroy();
+        }
+
+        const labels = this.glyphPulse.map(entry => 
+            entry.role + ' @ ' + entry.timestamp.split('T')[1].slice(0,5)
+        );
+        const data = this.glyphPulse.map(entry => entry.decayWeight);
+
+        this.charts.glyph = new Chart(ctx, {
+            type: "line",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "Mnemonic Weight (ETH)",
+                    data: data,
+                    borderColor: "#a855f7",
+                    backgroundColor: "rgba(168, 85, 247, 0.2)",
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: "#a855f7",
+                    pointBorderColor: "#ffffff",
+                    pointBorderWidth: 2,
+                    pointRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: '#ffffff' } }
+                },
+                scales: {
+                    y: { 
+                        beginAtZero: true,
+                        ticks: { color: '#ffffff' },
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                    },
+                    x: { 
+                        ticks: { 
+                            color: '#ffffff',
+                            maxRotation: 45,
+                            minRotation: 45
+                        },
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                    }
+                }
+            }
+        });
+    }
+
+    renderRoleDistributionChart() {
+        const ctx = document.getElementById("roleChart");
+        if (!ctx) return;
+
+        if (this.charts.role) {
+            this.charts.role.destroy();
+        }
+
+        const roleCounts = {};
+        this.glyphPulse.forEach(entry => {
+            roleCounts[entry.role] = (roleCounts[entry.role] || 0) + 1;
+        });
+
+        const roles = Object.keys(roleCounts);
+        const counts = Object.values(roleCounts);
+        const colors = ['#a855f7', '#3b82f6', '#22c55e', '#f59e0b', '#ef4444'];
+
+        this.charts.role = new Chart(ctx, {
+            type: "doughnut",
+            data: {
+                labels: roles,
+                datasets: [{
+                    data: counts,
+                    backgroundColor: colors.slice(0, roles.length),
+                    borderColor: '#ffffff',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { 
+                        labels: { color: '#ffffff' },
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+
+    renderCidActivityChart() {
+        const ctx = document.getElementById("cidChart");
+        if (!ctx) return;
+
+        if (this.charts.cid) {
+            this.charts.cid.destroy();
+        }
+
+        const hourly = {};
+        this.glyphPulse.forEach(entry => {
+            const hour = entry.timestamp.split('T')[1].slice(0,2);
+            hourly[hour] = (hourly[hour] || 0) + 1;
+        });
+
+        const hours = Object.keys(hourly).sort();
+        const activity = hours.map(hour => hourly[hour]);
+
+        this.charts.cid = new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: hours.map(h => h + ':00'),
+                datasets: [{
+                    label: "CID Mints per Hour",
+                    data: activity,
+                    backgroundColor: "rgba(34, 197, 94, 0.7)",
+                    borderColor: "#22c55e",
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: '#ffffff' } }
+                },
+                scales: {
+                    y: { 
+                        beginAtZero: true,
+                        ticks: { color: '#ffffff' },
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                    },
+                    x: { 
+                        ticks: { color: '#ffffff' },
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                    }
+                }
+            }
+        });
+    }
+
+    renderDecayTrendChart() {
+        const ctx = document.getElementById("decayChart");
+        if (!ctx) return;
+
+        if (this.charts.decay) {
+            this.charts.decay.destroy();
+        }
+
+        const trendData = this.glyphPulse.map((entry, index) => ({
+            x: index,
+            y: entry.decayWeight
+        }));
+
+        this.charts.decay = new Chart(ctx, {
+            type: "scatter",
+            data: {
+                datasets: [{
+                    label: "Decay Weight Trend",
+                    data: trendData,
+                    backgroundColor: "rgba(59, 130, 246, 0.7)",
+                    borderColor: "#3b82f6",
+                    pointRadius: 6,
+                    showLine: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: '#ffffff' } }
+                },
+                scales: {
+                    y: { 
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Weight (ETH)',
+                            color: '#ffffff'
+                        },
+                        ticks: { color: '#ffffff' },
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                    },
+                    x: { 
+                        title: {
+                            display: true,
+                            text: 'Mint Sequence',
+                            color: '#ffffff'
+                        },
+                        ticks: { color: '#ffffff' },
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                    }
+                }
+            }
+        });
+    }
+
     initializeCharts() {
         const ctx = document.getElementById('revenueChart');
         if (!ctx) return;
@@ -457,6 +739,11 @@ class ScrollMarket {
                 }
             }
         });
+
+        // Initialize glyph metrics if data exists
+        if (this.glyphPulse.length > 0) {
+            this.renderGlyphMetrics();
+        }
     }
 
     updateStats() {

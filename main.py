@@ -42,19 +42,46 @@ def mint_agent():
             "vault_path": f"vault_logs/{cid}.log",
             "decay_weight": decay_weight,
             "annotated": True,
-            "timestamp": timestamp
+            "timestamp": timestamp,
+            "marketplace_ready": True,
+            "glyph_metrics": {
+                "resonance_score": round(float(decay_weight) * 10, 2),
+                "entropy_level": "stable",
+                "symbolic_weight": round(float(decay_weight) * 1.618, 3)
+            }
         }
     }
     
-    # Write vault log
+    # Write vault log with enhanced metrics
     vault_path = f"vault_logs/{cid}.log"
     os.makedirs('vault_logs', exist_ok=True)
     with open(vault_path, 'w') as f:
         f.write(f"🧬 [{timestamp}] Minted ScrollChain agent of type '{role}'\n")
         f.write(f"🔺 CID: {cid}\n")
         f.write(f"🌀 Decay-weighted pricing: {decay_weight} ETH\n")
+        f.write(f"📊 Resonance score: {meta_entry[cid]['glyph_metrics']['resonance_score']}\n")
+        f.write(f"🌊 Entropy level: {meta_entry[cid]['glyph_metrics']['entropy_level']}\n")
+        f.write(f"⚖️ Symbolic weight: {meta_entry[cid]['glyph_metrics']['symbolic_weight']}\n")
+        f.write(f"✅ Status: marketplace_ready\n")
     
-    return jsonify({"status": "success", "cid": cid, "message": "Agent minted successfully"})
+    # Update ScrollChain_Meta.json with proper JSON formatting
+    try:
+        with open('ScrollChain_Meta.json', 'r') as f:
+            existing_data = f.read()
+            
+        with open('ScrollChain_Meta.json', 'a') as f:
+            f.write(f'{json.dumps(meta_entry, indent=2)}\n')
+    except Exception as e:
+        # If file doesn't exist or is malformed, create new
+        with open('ScrollChain_Meta.json', 'a') as f:
+            f.write(f'{json.dumps(meta_entry, indent=2)}\n')
+    
+    return jsonify({
+        "status": "success", 
+        "cid": cid, 
+        "message": "Agent minted successfully",
+        "glyph_metrics": meta_entry[cid]['glyph_metrics']
+    })
 
 @app.route('/api/mint/trait', methods=['POST'])
 def mint_trait():

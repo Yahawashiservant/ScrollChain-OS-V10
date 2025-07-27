@@ -224,6 +224,50 @@
                         <div class="mint-preview" id="mint-preview"></div>
                     </div>
                 </div>
+
+                <!-- Vault Grid Explorer -->
+                <section id="vault-grid" class="vault-grid-section">
+                    <h3>📦 Vault Grid Explorer</h3>
+                    <div class="vault-grid-container">
+                        <table id="vault-table" class="vault-table">
+                            <thead>
+                                <tr>
+                                    <th>Role</th>
+                                    <th>CID</th>
+                                    <th>Weight</th>
+                                    <th>Timestamp</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Dynamic rows populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Glyph Metrics Dashboard -->
+                <section id="glyph-metrics" class="glyph-metrics-section">
+                    <h3>📊 Glyph Metrics Dashboard</h3>
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <h4>Mnemonic Resonance</h4>
+                            <canvas id="glyphChart" width="400" height="200"></canvas>
+                        </div>
+                        <div class="metric-card">
+                            <h4>Agent Role Distribution</h4>
+                            <canvas id="roleChart" width="400" height="200"></canvas>
+                        </div>
+                        <div class="metric-card">
+                            <h4>CID Activity Pulse</h4>
+                            <canvas id="cidChart" width="400" height="200"></canvas>
+                        </div>
+                        <div class="metric-card">
+                            <h4>Decay Weight Trends</h4>
+                            <canvas id="decayChart" width="400" height="200"></canvas>
+                        </div>
+                    </div>
+                </section>
             </section>
         </main>
     </div>

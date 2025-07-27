@@ -466,6 +466,171 @@ body {
     color: white;
 }
 
+/* Vault Grid Explorer */
+.vault-grid-section {
+    margin-top: 3rem;
+    padding-top: 2rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.vault-grid-container {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    padding: 1.5rem;
+    overflow-x: auto;
+}
+
+.vault-table {
+    width: 100%;
+    border-collapse: collapse;
+    color: #ffffff;
+}
+
+.vault-table th,
+.vault-table td {
+    padding: 1rem;
+    text-align: left;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.vault-table th {
+    background: rgba(168, 85, 247, 0.2);
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+}
+
+.vault-table tr:hover {
+    background: rgba(168, 85, 247, 0.1);
+}
+
+.vault-table .status-active {
+    color: #22c55e;
+    font-weight: 600;
+}
+
+.vault-table .status-pending {
+    color: #f59e0b;
+    font-weight: 600;
+}
+
+/* Glyph Metrics Dashboard */
+.glyph-metrics-section {
+    margin-top: 3rem;
+    padding-top: 2rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: 2rem;
+    margin-top: 2rem;
+}
+
+.metrics-grid .metric-card {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.metrics-grid .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, #a855f7, #3b82f6, #22c55e);
+}
+
+.metrics-grid .metric-card h4 {
+    color: #ffffff;
+    margin-bottom: 1rem;
+    font-size: 1.1rem;
+    text-align: center;
+}
+
+.metrics-grid .metric-card canvas {
+    width: 100% !important;
+    height: auto !important;
+    max-height: 200px;
+}
+
+/* Enhanced Pulse Animations */
+.pulse-glow {
+    animation: pulseGlow 2s infinite;
+}
+
+@keyframes pulseGlow {
+    0% { 
+        box-shadow: 0 0 5px rgba(168, 85, 247, 0.5);
+        transform: scale(1);
+    }
+    50% { 
+        box-shadow: 0 0 20px rgba(168, 85, 247, 0.8);
+        transform: scale(1.02);
+    }
+    100% { 
+        box-shadow: 0 0 5px rgba(168, 85, 247, 0.5);
+        transform: scale(1);
+    }
+}
+
+/* Vault Row Animations */
+.vault-table tbody tr {
+    transition: all 0.3s ease;
+}
+
+.vault-table tbody tr.new-entry {
+    animation: slideInRow 0.5s ease;
+    background: rgba(34, 197, 94, 0.2);
+}
+
+@keyframes slideInRow {
+    from {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* Metric Card Hover Effects */
+.metrics-grid .metric-card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(168, 85, 247, 0.4);
+    box-shadow: 0 15px 35px rgba(168, 85, 247, 0.3);
+}
+
+/* Loading States */
+.metrics-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 200px;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.metrics-loading::after {
+    content: '';
+    width: 30px;
+    height: 30px;
+    border: 2px solid rgba(168, 85, 247, 0.3);
+    border-radius: 50%;
+    border-top-color: #a855f7;
+    animation: spin 1s ease-in-out infinite;
+    margin-left: 1rem;
+}
+
 /* Responsive Design */
 @media (max-width: 768px) {
     .header-stats {
@@ -491,6 +656,20 @@ body {
     
     .role-options {
         grid-template-columns: 1fr;
+    }
+    
+    .metrics-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .vault-grid-container {
+        padding: 1rem;
+    }
+    
+    .vault-table th,
+    .vault-table td {
+        padding: 0.5rem;
+        font-size: 0.9rem;
     }
 }
 
