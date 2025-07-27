@@ -1,0 +1,26 @@
+<!-- Live Rental Dashboard -->
+<html>
+<head><title>ScrollChain Rentals</title></head>
+<body>
+  <h2>📊 Active Rentals</h2>
+  <div id="rentals"></div>
+  <script>
+    const mockRentals = [
+      {bot: "glyph01", hours: 6, industry: "finance"},
+      {bot: "glyph07", hours: 2, industry: "education"},
+      {bot: "glyph03", hours: 12, industry: "biotech"}
+    ];
+    function renderRentals() {
+      const container = document.getElementById("rentals");
+      container.innerHTML = "";
+      mockRentals.forEach(r => {
+        const block = document.createElement("div");
+        block.innerText = "🛠️ " + r.bot + " | " + r.hours + " hrs | " + r.industry;
+        block.style.marginBottom = "8px";
+        container.appendChild(block);
+      });
+    }
+    setInterval(renderRentals, 2000);
+  </script>
+</body>
+</html>

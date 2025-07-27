@@ -1,0 +1,6 @@
+Export Block: ScrollChainOS
+CID Root: QmScrollGenesis$(date +%s)
+Traits: mnemonic_synth, vault_bind
+Agents: cid_tracker, memory_feedback
+Export Timestamp: $(date -u +"%Y-%m-%dT%H:%M:%SZ")
+Note: Ready for IPFS vault deposition.

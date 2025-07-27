@@ -1,0 +1,13 @@
+trait_id: feedback_loop_safe
+description: Safe background glyph feedback pulse every 5 seconds
+dependencies: []
+version: 1.0.0
+author: ScrollChain Ritual Bot
+mnemonic_weight: 8.88
+cid_format: cid_feedback_loop_safe_vault_{{date}}_{{timestamp}}
+vault_path: vault_logs/feedback_loop_safe_*.log
+trait_type: echo_loop
+ritual_hooks:
+  - loop_start
+  - loop_pulse
+  - loop_archive

@@ -1,0 +1,24 @@
+<!-- Scroll Rent Gateway UI -->
+<html>
+  <head><title>ScrollChain Bot Rentals</title></head>
+  <body style="font-family:sans-serif;">
+    <h2>🌀 Rent a Bot from ScrollChainOS</h2>
+    <form id="rentForm">
+      <label for="botId">Choose Bot ID:</label>
+      <input type="text" id="botId" name="botId"><br><br>
+      <label for="duration">Rental Duration (hrs):</label>
+      <input type="number" id="duration" name="duration"><br><br>
+      <button type="submit">🛒 Rent Now</button>
+    </form>
+    <p id="statusMessage"></p>
+    <script>
+      document.getElementById('rentForm').onsubmit = function(e) {
+        e.preventDefault();
+        const bot = document.getElementById('botId').value;
+        const hours = document.getElementById('duration').value;
+        document.getElementById('statusMessage').innerText = 
+          "🔐 Bot " + bot + " rented for " + hours + " hours.";
+      };
+    </script>
+  </body>
+</html>

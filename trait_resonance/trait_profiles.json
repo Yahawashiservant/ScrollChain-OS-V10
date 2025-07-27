@@ -1,0 +1,11 @@
+{
+  "mnemonic_traits": [
+    { "id": "trait_001", "label": "EchoPulse", "symbol": "∴", "decay_rate": 0.18 },
+    { "id": "trait_002", "label": "GlyphBind", "symbol": "⟁", "decay_rate": 0.12 },
+    { "id": "trait_003", "label": "ScrollTone", "symbol": "⧫", "decay_rate": 0.25 }
+  ],
+  "agent_traits": [
+    { "id": "agent_001", "label": "RAGEcho", "activation_key": "CID11410" },
+    { "id": "agent_002", "label": "SymbolCaster", "activation_key": "PulseStreamX" }
+  ]
+}

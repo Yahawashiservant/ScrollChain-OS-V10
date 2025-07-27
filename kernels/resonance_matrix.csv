@@ -1,0 +1,4 @@
+trait_id,agent_id,resonance_score
+trait_001,agent_001,0.82
+trait_002,agent_002,0.67
+trait_003,agent_001,0.49

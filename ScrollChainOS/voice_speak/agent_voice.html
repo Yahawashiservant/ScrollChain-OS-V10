@@ -1,0 +1,18 @@
+<!-- Agent Voice Synth UI -->
+<html>
+  <head><title>ScrollChain Agent Voice</title></head>
+  <body>
+    <h3>🔊 Speak as Agent</h3>
+    <input type="text" id="agentLine" placeholder="Type glyph message here">
+    <button onclick="speak()">🗣️ Speak</button>
+    <script>
+      function speak() {
+        const msg = new SpeechSynthesisUtterance();
+        msg.text = document.getElementById("agentLine").value;
+        msg.rate = 1.05;
+        msg.pitch = 1.2;
+        window.speechSynthesis.speak(msg);
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,21 @@
+<!-- ScrollMarket Agent Bazaar -->
+<html>
+<head><title>ScrollMarket</title></head>
+<body>
+  <h2>🛍️ Active Glyph Agents</h2>
+  <ul id="listing"></ul>
+  <script>
+    const agents = [
+      {id:"glyph01", traits:["Legal AI", "Symbolic Arbitration"], fee:"45 tokens"},
+      {id:"glyph03", traits:["Supply Chain Oracle", "IP Tracer"], fee:"60 tokens"},
+      {id:"glyph09", traits:["Education Synthesizer"], fee:"30 tokens"}
+    ];
+    const list = document.getElementById("listing");
+    agents.forEach(agent => {
+      let li = document.createElement("li");
+      li.innerHTML = "<strong>" + agent.id + "</strong>: " + agent.traits.join(", ") + " — <em>" + agent.fee + "</em>";
+      list.appendChild(li);
+    });
+  </script>
+</body>
+</html>

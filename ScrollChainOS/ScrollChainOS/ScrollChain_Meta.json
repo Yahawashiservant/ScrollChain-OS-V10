@@ -1,0 +1,9 @@
+{
+  "name": "ScrollChainOS",
+  "version": "v1.0",
+  "lineage": "ScrollChain_alt",
+  "author": "Keith D. Whitfield",
+  "kernel_seed": "ritual-intel",
+  "traits": ["glyph-mnemonic", "vault-agent", "scroll-export"],
+  "init_timestamp": "2025-07-26T18:46:28Z"
+}
