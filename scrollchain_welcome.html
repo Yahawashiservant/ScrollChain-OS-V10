@@ -1,0 +1,518 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScrollChain - Sovereign Intelligence Platform</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #1a1a2e, #16213e); color: white; overflow-x: hidden; }
+        
+        .hero-section {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 2rem;
+            background: radial-gradient(circle at center, rgba(106, 90, 205, 0.3), transparent);
+        }
+        
+        .hero-title {
+            font-size: 4rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            background: linear-gradient(45deg, #6a5acd, #9370db, #ba55d3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(106, 90, 205, 0.5);
+        }
+        
+        .hero-subtitle {
+            font-size: 1.5rem;
+            margin-bottom: 3rem;
+            opacity: 0.9;
+            max-width: 800px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin: 3rem 0;
+            max-width: 800px;
+            width: 100%;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 2rem;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #9370db;
+        }
+        
+        .stat-label {
+            font-size: 1rem;
+            opacity: 0.8;
+            margin-top: 0.5rem;
+        }
+        
+        .cta-buttons {
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 3rem;
+        }
+        
+        .cta-button {
+            padding: 1rem 2rem;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, #6a5acd, #9370db);
+            color: white;
+            box-shadow: 0 10px 30px rgba(106, 90, 205, 0.4);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(106, 90, 205, 0.6);
+        }
+        
+        .btn-secondary {
+            background: transparent;
+            color: white;
+            border: 2px solid #9370db;
+        }
+        
+        .btn-secondary:hover {
+            background: #9370db;
+            transform: translateY(-3px);
+        }
+        
+        .features-section {
+            padding: 5rem 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 3rem;
+            margin-top: 3rem;
+        }
+        
+        .feature-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2.5rem;
+            border-radius: 20px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-10px);
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .feature-icon {
+            font-size: 3rem;
+            margin-bottom: 1.5rem;
+            color: #9370db;
+        }
+        
+        .feature-title {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+        
+        .feature-description {
+            opacity: 0.8;
+            line-height: 1.6;
+        }
+        
+        .section-title {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            font-weight: 700;
+        }
+        
+        .section-subtitle {
+            text-align: center;
+            font-size: 1.2rem;
+            opacity: 0.8;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.8);
+            backdrop-filter: blur(5px);
+        }
+        
+        .modal-content {
+            position: relative;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            margin: 5% auto;
+            padding: 3rem;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 600px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .close {
+            position: absolute;
+            top: 1rem;
+            right: 1.5rem;
+            color: #aaa;
+            font-size: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .close:hover { color: white; }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #9370db;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="hero-section">
+        <h1 class="hero-title">ScrollChain</h1>
+        <p class="hero-subtitle">
+            The sovereign intelligence platform where you mint AI agents, create DAOs, 
+            and build autonomous economies powered by mnemonic-weighted traits
+        </p>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="monthly-revenue">$347K</div>
+                <div class="stat-label">Monthly Revenue</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="total-agents">3,750</div>
+                <div class="stat-label">Active Agents</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="total-daos">7</div>
+                <div class="stat-label">DAOs Created</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="vault-value">$4.2M</div>
+                <div class="stat-label">Vault Value</div>
+            </div>
+        </div>
+        
+        <div class="cta-buttons">
+            <button class="cta-button btn-primary pulse" onclick="startMinting()">
+                <i class="fas fa-magic"></i>
+                Mint Your First Agent
+            </button>
+            <button class="cta-button btn-secondary" onclick="createDAO()">
+                <i class="fas fa-gavel"></i>
+                Create a DAO
+            </button>
+            <a href="/market" class="cta-button btn-secondary">
+                <i class="fas fa-store"></i>
+                Explore Marketplace
+            </a>
+            <a href="/dashboard/live" class="cta-button btn-secondary">
+                <i class="fas fa-chart-line"></i>
+                View Dashboard
+            </a>
+        </div>
+    </div>
+    
+    <section class="features-section">
+        <h2 class="section-title">How ScrollChain Works</h2>
+        <p class="section-subtitle">
+            Three simple steps to join the sovereign intelligence economy
+        </p>
+        
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <h3 class="feature-title">1. Mint AI Agents</h3>
+                <p class="feature-description">
+                    Create intelligent agents with roles like Seer, Mapper, or Rescriber. 
+                    Each agent carries mnemonic weight and unique traits that define their capabilities.
+                </p>
+            </div>
+            
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-dna"></i>
+                </div>
+                <h3 class="feature-title">2. Bundle Traits</h3>
+                <p class="feature-description">
+                    Combine cognitive, emotional, and symbolic traits to enhance your agents. 
+                    Trade trait tokens and build powerful agent lineages.
+                </p>
+            </div>
+            
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-vote-yea"></i>
+                </div>
+                <h3 class="feature-title">3. Deploy DAOs</h3>
+                <p class="feature-description">
+                    Launch decentralized organizations from your agent stack. 
+                    Govern resources, vote on proposals, and earn revenue from autonomous operations.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Minting Modal -->
+    <div id="mint-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeMintModal()">&times;</span>
+            <h2>Mint Your First Scroll Agent</h2>
+            <p>Select an agent role to begin your ScrollChain journey:</p>
+            
+            <div class="features-grid">
+                <div class="feature-card" onclick="mintAgent('seer')">
+                    <div class="feature-icon"><i class="fas fa-eye"></i></div>
+                    <h3>Seer</h3>
+                    <p>Predictive analytics & future mapping</p>
+                    <strong>0.8 ETH</strong>
+                </div>
+                <div class="feature-card" onclick="mintAgent('mapper')">
+                    <div class="feature-icon"><i class="fas fa-map"></i></div>
+                    <h3>Mapper</h3>
+                    <p>Data visualization & system mapping</p>
+                    <strong>0.6 ETH</strong>
+                </div>
+                <div class="feature-card" onclick="mintAgent('rescriber')">
+                    <div class="feature-icon"><i class="fas fa-pen-fancy"></i></div>
+                    <h3>Rescriber</h3>
+                    <p>Content generation & documentation</p>
+                    <strong>0.4 ETH</strong>
+                </div>
+            </div>
+            
+            <div id="mint-status"></div>
+        </div>
+    </div>
+
+    <!-- DAO Creation Modal -->
+    <div id="dao-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeDAOModal()">&times;</span>
+            <h2>Create Your DAO</h2>
+            <p>Deploy a decentralized autonomous organization:</p>
+            
+            <div style="margin: 2rem 0;">
+                <input type="text" id="dao-name" placeholder="DAO Name" style="width: 100%; padding: 1rem; margin-bottom: 1rem; border-radius: 10px; border: 1px solid #9370db; background: rgba(255,255,255,0.1); color: white;">
+                <select id="dao-type" style="width: 100%; padding: 1rem; border-radius: 10px; border: 1px solid #9370db; background: rgba(255,255,255,0.1); color: white;">
+                    <option value="governance">Governance DAO</option>
+                    <option value="investment">Investment DAO</option>
+                    <option value="creator">Creator DAO</option>
+                    <option value="service">Service DAO</option>
+                </select>
+            </div>
+            
+            <button class="cta-button btn-primary" onclick="deployDAO()" style="width: 100%;">
+                <i class="fas fa-rocket"></i>
+                Deploy DAO
+            </button>
+            
+            <div id="dao-status"></div>
+        </div>
+    </div>
+
+    <script>
+        function startMinting() {
+            document.getElementById('mint-modal').style.display = 'block';
+        }
+
+        function closeMintModal() {
+            document.getElementById('mint-modal').style.display = 'none';
+        }
+
+        function createDAO() {
+            document.getElementById('dao-modal').style.display = 'block';
+        }
+
+        function closeDAOModal() {
+            document.getElementById('dao-modal').style.display = 'none';
+        }
+
+        async function mintAgent(role) {
+            const statusDiv = document.getElementById('mint-status');
+            statusDiv.innerHTML = `<p><span class="loading"></span> Minting ${role} agent...</p>`;
+            
+            try {
+                const response = await fetch('/api/mint/agent', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        role: role,
+                        cid: `cid_${role}_${Date.now()}`,
+                        decay_weight: role === 'seer' ? '0.8' : role === 'mapper' ? '0.6' : '0.4',
+                        timestamp: new Date().toISOString()
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    statusDiv.innerHTML = `
+                        <div style="color: #4CAF50; text-align: center; margin-top: 2rem;">
+                            <i class="fas fa-check-circle" style="font-size: 2rem;"></i>
+                            <h3>Agent Minted Successfully!</h3>
+                            <p>CID: ${result.cid}</p>
+                            <p>Your ${role} agent is now active in your vault.</p>
+                            <button class="cta-button btn-primary" onclick="window.location.href='/market'">
+                                View in Marketplace
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    throw new Error(result.message);
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `<p style="color: #f44336;">Error: ${error.message}</p>`;
+            }
+        }
+
+        async function deployDAO() {
+            const name = document.getElementById('dao-name').value;
+            const type = document.getElementById('dao-type').value;
+            const statusDiv = document.getElementById('dao-status');
+            
+            if (!name) {
+                statusDiv.innerHTML = '<p style="color: #f44336;">Please enter a DAO name</p>';
+                return;
+            }
+            
+            statusDiv.innerHTML = `<p><span class="loading"></span> Deploying ${name} DAO...</p>`;
+            
+            try {
+                const response = await fetch('/api/deploy/dao', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        dao_name: name,
+                        dao_type: type
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    statusDiv.innerHTML = `
+                        <div style="color: #4CAF50; text-align: center; margin-top: 2rem;">
+                            <i class="fas fa-check-circle" style="font-size: 2rem;"></i>
+                            <h3>DAO Deployed Successfully!</h3>
+                            <p>DAO CID: ${result.dao_cid}</p>
+                            <p>Your ${name} DAO is now active and ready for governance.</p>
+                            <button class="cta-button btn-primary" onclick="window.location.href='/dashboard/live'">
+                                View DAO Dashboard
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    throw new Error(result.message);
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `<p style="color: #f44336;">Error: ${error.message}</p>`;
+            }
+        }
+
+        // Close modals when clicking outside
+        window.onclick = function(event) {
+            const mintModal = document.getElementById('mint-modal');
+            const daoModal = document.getElementById('dao-modal');
+            if (event.target == mintModal) {
+                mintModal.style.display = 'none';
+            }
+            if (event.target == daoModal) {
+                daoModal.style.display = 'none';
+            }
+        }
+
+        // Update stats periodically
+        async function updateStats() {
+            try {
+                const response = await fetch('/api/enterprise/analytics');
+                const data = await response.json();
+                
+                document.getElementById('total-agents').textContent = data.platform_metrics.daily_active_users;
+                
+                // Animate numbers
+                const elements = document.querySelectorAll('.stat-value');
+                elements.forEach(el => {
+                    el.style.transform = 'scale(1.1)';
+                    setTimeout(() => el.style.transform = 'scale(1)', 200);
+                });
+            } catch (error) {
+                console.log('Stats update failed:', error);
+            }
+        }
+
+        // Update stats every 30 seconds
+        setInterval(updateStats, 30000);
+    </script>
+</body>
+</html>

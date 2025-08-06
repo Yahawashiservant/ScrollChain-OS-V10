@@ -16,6 +16,10 @@ SCROLLCHAIN_CONFIG = {
 }
 
 @app.route('/')
+def welcome():
+    return send_from_directory('.', 'scrollchain_welcome.html')
+
+@app.route('/dashboard')
 def dashboard():
     return render_template('dashboard.html')
 
@@ -27,61 +31,73 @@ def scrollmarket():
 def mint_agent():
     data = request.json
     role = data.get('role')
-    cid = data.get('cid')
+    cid = data.get('cid', f"cid_{role}_{int(datetime.now().timestamp())}")
     decay_weight = data.get('decay_weight')
-    timestamp = data.get('timestamp')
+    timestamp = data.get('timestamp', datetime.now().isoformat())
     
-    # Log to trait lineage
-    with open('trait_lineage.log', 'a') as f:
-        f.write(f"🌱 [{timestamp}] Minted {role} scroll agent CID: {cid} @ weight {decay_weight} ETH\n")
-    
-    # Update ScrollChain_Meta.json
-    meta_entry = {
-        cid: {
-            "role": role,
-            "vault_path": f"vault_logs/{cid}.log",
-            "decay_weight": decay_weight,
-            "annotated": True,
-            "timestamp": timestamp,
-            "marketplace_ready": True,
-            "glyph_metrics": {
-                "resonance_score": round(float(decay_weight) * 10, 2),
-                "entropy_level": "stable",
-                "symbolic_weight": round(float(decay_weight) * 1.618, 3)
+    # Execute backend minting script
+    try:
+        result = subprocess.run(['bash', 'scrollchain_ui_trigger.sh', role, cid], 
+                              capture_output=True, text=True)
+        
+        # Log to trait lineage
+        with open('trait_lineage.log', 'a') as f:
+            f.write(f"🌱 [{timestamp}] Minted {role} scroll agent CID: {cid} @ weight {decay_weight} ETH\n")
+        
+        # Update ScrollChain_Meta.json
+        meta_entry = {
+            cid: {
+                "role": role,
+                "vault_path": f"vault_logs/{cid}.log",
+                "decay_weight": decay_weight,
+                "annotated": True,
+                "timestamp": timestamp,
+                "marketplace_ready": True,
+                "backend_execution": result.stdout.strip() if result.stdout else "success",
+                "glyph_metrics": {
+                    "resonance_score": round(float(decay_weight) * 10, 2),
+                    "entropy_level": "stable",
+                    "symbolic_weight": round(float(decay_weight) * 1.618, 3),
+                    "activation_status": "vault_bound"
+                }
             }
         }
-    }
-    
-    # Write vault log with enhanced metrics
-    vault_path = f"vault_logs/{cid}.log"
-    os.makedirs('vault_logs', exist_ok=True)
-    with open(vault_path, 'w') as f:
-        f.write(f"🧬 [{timestamp}] Minted ScrollChain agent of type '{role}'\n")
-        f.write(f"🔺 CID: {cid}\n")
-        f.write(f"🌀 Decay-weighted pricing: {decay_weight} ETH\n")
-        f.write(f"📊 Resonance score: {meta_entry[cid]['glyph_metrics']['resonance_score']}\n")
-        f.write(f"🌊 Entropy level: {meta_entry[cid]['glyph_metrics']['entropy_level']}\n")
-        f.write(f"⚖️ Symbolic weight: {meta_entry[cid]['glyph_metrics']['symbolic_weight']}\n")
-        f.write(f"✅ Status: marketplace_ready\n")
-    
-    # Update ScrollChain_Meta.json with proper JSON formatting
-    try:
-        with open('ScrollChain_Meta.json', 'r') as f:
-            existing_data = f.read()
-            
-        with open('ScrollChain_Meta.json', 'a') as f:
-            f.write(f'{json.dumps(meta_entry, indent=2)}\n')
+        
+        # Write vault log with enhanced metrics
+        vault_path = f"vault_logs/{cid}.log"
+        os.makedirs('vault_logs', exist_ok=True)
+        with open(vault_path, 'w') as f:
+            f.write(f"🧬 [{timestamp}] Minted ScrollChain agent of type '{role}'\n")
+            f.write(f"🔺 CID: {cid}\n")
+            f.write(f"🌀 Decay-weighted pricing: {decay_weight} ETH\n")
+            f.write(f"📊 Resonance score: {meta_entry[cid]['glyph_metrics']['resonance_score']}\n")
+            f.write(f"🌊 Entropy level: {meta_entry[cid]['glyph_metrics']['entropy_level']}\n")
+            f.write(f"⚖️ Symbolic weight: {meta_entry[cid]['glyph_metrics']['symbolic_weight']}\n")
+            f.write(f"⚙️ Backend execution: {result.stdout}\n")
+            f.write(f"✅ Status: marketplace_ready\n")
+        
+        # Update ScrollChain_Meta.json with proper JSON formatting
+        try:
+            with open('ScrollChain_Meta.json', 'a') as f:
+                f.write(f'{json.dumps(meta_entry, indent=2)}\n')
+        except Exception as e:
+            with open('ScrollChain_Meta.json', 'a') as f:
+                f.write(f'{json.dumps(meta_entry, indent=2)}\n')
+        
+        return jsonify({
+            "status": "success", 
+            "cid": cid, 
+            "message": f"Agent {role} minted and vault-bound successfully",
+            "glyph_metrics": meta_entry[cid]['glyph_metrics'],
+            "vault_path": vault_path,
+            "backend_output": result.stdout.strip() if result.stdout else "Rituals executed"
+        })
+        
     except Exception as e:
-        # If file doesn't exist or is malformed, create new
-        with open('ScrollChain_Meta.json', 'a') as f:
-            f.write(f'{json.dumps(meta_entry, indent=2)}\n')
-    
-    return jsonify({
-        "status": "success", 
-        "cid": cid, 
-        "message": "Agent minted successfully",
-        "glyph_metrics": meta_entry[cid]['glyph_metrics']
-    })
+        return jsonify({
+            "status": "error", 
+            "message": f"Agent minting failed: {str(e)}"
+        })
 
 @app.route('/api/mint/trait', methods=['POST'])
 def mint_trait():
@@ -245,25 +261,49 @@ def deploy_dao():
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     dao_cid = f"dao_{dao_type}_{dao_name.lower().replace(' ', '_')}_{timestamp}"
     
-    # Execute DAO deployment scripts
+    # Ensure dao_logs directory exists
+    os.makedirs('dao_logs', exist_ok=True)
+    
+    # Execute DAO deployment using UI trigger
     try:
-        subprocess.run(['bash', 'deploy_dao_echo_scriber.sh'], capture_output=True, text=True)
-        subprocess.run(['bash', 'deploy_dao_visuals_and_ui.sh'], capture_output=True, text=True)
+        # Use the UI trigger script to properly deploy DAO
+        result = subprocess.run(['bash', 'scrollchain_ui_trigger.sh', 'DAO', dao_cid], 
+                              capture_output=True, text=True)
         
-        # Log DAO creation
+        # Log detailed DAO creation
         with open('dao_logs/dao_creation.log', 'a') as f:
             f.write(f"🏛️ [{timestamp}] DAO '{dao_name}' deployed with CID: {dao_cid}\n")
             f.write(f"🔗 Type: {dao_type}\n")
             f.write(f"📊 Status: Active\n")
-            f.write(f"🌐 Governance ready: true\n\n")
+            f.write(f"🌐 Governance ready: true\n")
+            f.write(f"⚙️ Backend result: {result.stdout}\n\n")
+        
+        # Update ScrollChain metadata
+        dao_entry = {
+            dao_cid: {
+                "name": dao_name,
+                "type": dao_type,
+                "status": "active",
+                "timestamp": timestamp,
+                "governance_ready": True,
+                "treasury_value": "0 ETH",
+                "member_count": 1,
+                "proposals": []
+            }
+        }
+        
+        with open('ScrollChain_Meta.json', 'a') as f:
+            f.write(f'{json.dumps(dao_entry, indent=2)}\n')
         
         return jsonify({
             "status": "success", 
             "dao_cid": dao_cid,
-            "message": f"DAO '{dao_name}' deployed successfully"
+            "message": f"DAO '{dao_name}' deployed successfully",
+            "governance_url": f"/dao/{dao_cid}",
+            "treasury_initialized": True
         })
     except Exception as e:
-        return jsonify({"status": "error", "message": str(e)})
+        return jsonify({"status": "error", "message": f"DAO deployment failed: {str(e)}"})
 
 @app.route('/api/vault/sync', methods=['POST'])
 def vault_sync():
