@@ -41,3 +41,32 @@ kill $(lsof -t -i:8080) 2>/dev/null || echo "No server to kill."
 python3 -m http.server 8080 &
 
 echo "✅ ScrollChain Viewer fully deployed and sovereign."
+
+#!/bin/bash
+echo "🧿 Activating ScrollChain Core..."
+bash ritual_activate_scrollchain.sh
+
+echo "🔁 Deploying Scroll Levels and Glyph Feedback..."
+for script in deploy_scroll_levels*sh; do
+  echo "⚡ Running $script"
+  bash "$script"
+done
+
+echo "🧬 Fusing Vault UI Bundle..."
+bash deploy_scrollchain_vault_ui_bundle.sh
+
+echo "🌐 Deploying ScrollMarket Interface..."
+bash deploy_scrollmarket_complete.sh
+
+echo "🎭 Binding Symbolic UI Layers..."
+bash deploy_symbolic_ui_binder.sh
+bash deploy_symbolic_compression.sh
+
+echo "📊 Launching DAO Dashboards..."
+bash deploy_dao_visuals_and_ui.sh
+bash deploy_dao_echo_scriber.sh
+
+echo "🔮 Final Fuse Ritual..."
+bash deploy_scrollchain_final_fuse.sh
+
+echo "✅ ScrollChain Ritual Complete."

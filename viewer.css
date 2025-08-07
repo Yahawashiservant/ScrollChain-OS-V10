@@ -1,0 +1,19 @@
+body {
+  background: #0f0f0f;
+  color: #e0e0e0;
+  font-family: 'Orbitron', sans-serif;
+}
+header h1 {
+  text-align: center;
+  font-size: 2em;
+  color: #00ffe0;
+  text-shadow: 0 0 10px #00ffe0;
+}
+nav button {
+  margin: 0.5em;
+  padding: 0.5em 1em;
+  background: #222;
+  color: #fff;
+  border: 1px solid #00ffe0;
+  cursor: pointer;
+}

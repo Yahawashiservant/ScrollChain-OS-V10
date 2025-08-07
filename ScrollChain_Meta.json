@@ -1,92 +1,18 @@
-#!/bin/bash
-
-# 🔮 vault_scroll_glyph_agent.sh
-# Purpose: Vault agent into ScrollChain symbolic registry with echo feedback
-
-AGENT_NAME="scroll_aura_patch_verified.sh"
-AGENT_PATH="scroll_agents/$AGENT_NAME"
-META_FILE="ScrollChain_Meta.json"
-CID="cid_visual_index_11410.svg"
-FEEDBACK_LOG="symbolic_feedback/feedback_11410.log"
-
-# Step 1: Echo and Place Agent
-echo "Placing agent: $AGENT_PATH"
-mkdir -p scroll_agents
-touch "$AGENT_PATH"
-chmod +x "$AGENT_PATH"
-
-# Step 2: Update ScrollChain Meta registry
-if grep -q "$AGENT_NAME" "$META_FILE"; then
-  echo "Agent already listed in metadata."
-else
-  echo "Binding agent into $META_FILE"
-  sed -i "/\"glyph_agents\": 
-
-\[/a \ \ \ \ \"$AGENT_NAME\"," "$META_FILE"
-fi
-
-# CID Activation Check
-if grep -q "$CID" "$META_FILE"; then
-  echo "CID already linked."
-else
-  echo "Linking CID: $CID"
-  sed -i "/\"activated_CIDs\": 
-
-\[/a \ \ \ \ \"$CID\"," "$META_FILE"
-fi
-echo '{
-  "trait_feedback_loop_safe": {
-    "cid": "cid_feedback_loop_safe_vault_'"$(date +%Y%m%d_%H%M%S)"'",
-    "path": "vault_logs/feedback_loop_safe_'"$(date +%Y%m%d_%H%M%S)"'.log",
-    "mnemonic_weight": 8.88,
-    "annotated": true
-  }
-}' >> ScrollChain_Meta.json
-
-
-# Step 3: Echo CID Feedback Loop
-echo "ScrollGlow patch executed for CID 11410 at $(date)" >> "$FEEDBACK_LOG"
-echo "Feedback logged to $FEEDBACK_LOG"
-
-echo "🔗 Glyph vaulting complete. Agent sealed, CID echoed, ritual indexed."
-# Step 4: Implement trait feedback loop and logging
-TRAIT_CID="cid_feedback_loop_safe_vault_20250727_033636"
-TRAIT_LOG="vault_logs/feedback_loop_safe_20250727_033636.log"
-TRAIT_WEIGHT=8.88
-
-# Ensure vault_logs directory exists
-mkdir -p vault_logs
-
-# Log the trait activation
-echo "Trait activated: $TRAIT_CID with weight $TRAIT_WEIGHT at $(date)" >> "$TRAIT_LOG"
-echo "Trait log written to: $TRAIT_LOG"
-
-# Update metadata with the trait CID if it's not already present
-if grep -q "$TRAIT_CID" "$META_FILE"; then
-  echo "Trait CID already linked."
-else
-  echo "Linking Trait CID: $TRAIT_CID"
-  sed -i "/\"activated_CIDs\": 
-
-\[/a \ \ \ \ \"$TRAIT_CID\"," "$META_FILE"
-fi
-
-echo "✅ Trait feedback loop initialized. Safe vault trait logged and indexed."
 {
-  "trait_feedback_loop_safe": {
-    "cid": "cid_feedback_loop_safe_vault_20250727_034624",
-    "path": "vault_logs/feedback_loop_safe_20250727_034624.log",
-    "mnemonic_weight": 8.88,
-    "annotated": true
-  }
-}
-{
-  "cid_seer_agent_scroll_20250727_040407": {
-    "role": "Seer",
-    "vault_path": "vault_logs/cid_seer_agent_scroll_20250727_040407.log",
-    "decay_weight": "8.88",
-    "annotated": true,
-    "timestamp": "20250727_040407",
-    "marketplace_ready": true
+  "glyphs": [
+    { "id": "glyph001", "name": "Echo Seraph", "entropy": 9.2, "cid": "bafy123" },
+    { "id": "glyph002", "name": "Vault Whisper", "entropy": 8.7, "cid": "bafy456" }
+  ],
+  "traits": [
+    { "name": "Resonance", "value": "High", "glyph": "glyph001" },
+    { "name": "Lineage", "value": "Vault-bound", "glyph": "glyph002" }
+  ],
+  "entropy": {
+    "glyph001": [8.1, 8.5, 9.2],
+    "glyph002": [7.9, 8.3, 8.7]
+  },
+  "narratives": {
+    "glyph001": "The Echo Seraph pulses with mnemonic light.",
+    "glyph002": "Vault Whisper hums with ancestral memory."
   }
 }

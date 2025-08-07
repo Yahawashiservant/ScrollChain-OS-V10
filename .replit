@@ -1,12 +1,5 @@
-run = "python3 -m http.server 8080"
+run = "node server.js"
 
 [[ports]]
-localPort = 5000
-externalPort = 5000
-
-[[ports]]
-localPort = 8080
+localPort = 3000
 externalPort = 80
-
-[nix]
-packages = ["nano"]

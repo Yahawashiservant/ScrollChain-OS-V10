@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ScrollMarket Exchange</title>
+  <link rel="stylesheet" href="live_dashboard_viewer/viewer.css" />
+  <script src="glyph_data/glyph_overlay.js" defer></script>
+  <script src="live_dashboard/trait_carousel.js" defer></script>
+  <script src="glyph_data/entropy_graph.js" defer></script>
+</head>
+<script src="cidTracker.js"></script>
+<body>
+  <header>
+    <h1>🧿 ScrollMarket Exchange</h1>
+    <p>Mnemonic-weighted traits, agents & vault-bound tokens</p>
+  </header>
+
+  <section id="metrics">
+    <div>Active Agents: <span id="agent-count">47</span></div>
+    <div>Total Volume: <span id="volume">2.4M ETH</span></div>
+    <div>DAO Treasury: <span id="treasury">$1.8M</span></div>
+    <div>Vault Value: <span id="vault">$4.2M</span></div>
+    <div>Active CIDs: <span id="cid-count">1,247</span></div>
+    <div>Entropy Score: <span id="entropy">8.88</span></div>
+  </section>
+
+  <section id="events">
+    <h2>Recent Events</h2>
+    <ul>
+      <li>Trait minted: <code>cid_seer_agent_20250127_041523</code> (Weight: 8.7)</li>
+      <li>Agent deployed: <code>cid_mapper_agent_20250127_041015</code> (Weight: 7.2)</li>
+      <li>DAO proposal created: <code>cid_proposal_20250127_040508</code> (Weight: 9.1)</li>
+    </ul>
+  </section>
+
+  <canvas id="entropy-canvas" width="800" height="400"></canvas>
+</body>
+</html>

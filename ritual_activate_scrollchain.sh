@@ -1,24 +1,19 @@
 #!/bin/bash
-# ScrollChain Viewer Ritual for Replit
+echo "🧿 Activating ScrollChain Viewer Ritual..."
+sleep 1
 
-echo "🔮 Initializing ScrollChain Viewer..."
+# Step 1: Fuse Viewer
+echo "🔧 Fusing glyph overlays, trait carousels, and entropy graphs..."
+touch index.html
+cat > index.html <<EOF
+$(cat ScrollChain_Meta.json | jq -r '.viewer_html')
+EOF
 
-# Create HTML and JS files
-nano ScrollChain-Viewer.html
-nano glyph-overlay.js
-
-# Ensure glyphs and voice assets exist
-mkdir -p assets/glyphs assets/voice
-touch assets/glyphs/glyph-alpha.svg
-touch assets/glyphs/glyph-beta.svg
-touch assets/glyphs/glyph-gamma.svg
-touch assets/voice/glyph-gamma.wav
-
-# Set permissions
-chmod -R 755 assets
-
-# Launch server
+# Step 2: Launch Server
+echo "🌐 Launching sacred port 8080..."
 python3 -m http.server 8080 &
 
-# Confirm launch
-echo "✅ Viewer live at: http://localhost:8080/ScrollChain-Viewer.html"
+# Step 3: Confirm
+sleep 2
+echo "✅ Viewer live at: http://localhost:8080"
+
