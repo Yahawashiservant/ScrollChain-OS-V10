@@ -1,0 +1,84 @@
+Perfect — let’s wire in a **Logs panel** directly into your cockpit UI so you can tail the structured logs we just set up (`src/utils/logger.js`) without ever touching the Replit shell.  
+
+We’ll do this in two parts:  
+1. Add a **new API route** in `server.js` to stream or fetch logs.  
+2. Add a **Logs card** in `public/index.html` that polls this endpoint and displays the latest entries.
+
+---
+
+## 🔧 1. Extend `server.js` with a logs endpoint
+
+At the bottom of your `server.js` routes, add:
+
+```js
+const fs = require("fs");
+const path = require("path");
+
+app.get("/api/logs", (req, res) => {
+  const date = new Date().toISOString().slice(0, 10);
+  const logFile = path.join(__dirname, "../logs", `mesh-${date}.log`);
+
+  if (!fs.existsSync(logFile)) {
+    return res.json({ entries: [] });
+  }
+
+  // Read last N lines (default 100)
+  const N = parseInt(req.query.n || "100", 10);
+  const lines = fs.readFileSync(logFile, "utf-8").trim().split("\n");
+  const tail = lines.slice(-N).map(l => {
+    try { return JSON.parse(l); } catch { return { raw: l }; }
+  });
+
+  res.json({ entries: tail });
+});
+```
+
+This gives you `/api/logs?n=100` → returns the last 100 log entries as JSON.
+
+---
+
+## 🔧 2. Add a Logs card in `public/index.html`
+
+Inside your cockpit grid, add a new card:
+
+```html
+<!-- Logs Panel -->
+<div class="card" style="grid-column: span 2;">
+  <h3>Logs</h3>
+  <pre id="logs" style="max-height:300px; overflow:auto;"></pre>
+</div>
+```
+
+And in your `<script>` section, add:
+
+```js
+async function fetchLogs() {
+  try {
+    const res = await fetch("/api/logs?n=50");
+    const data = await res.json();
+    const logs = document.getElementById("logs");
+    logs.textContent = data.entries
+      .map(e => `[${e.ts || "??"}] ${e.subject || e.level || ""} ${JSON.stringify(e.payload || e.message || e)}`)
+      .join("\n");
+  } catch (e) {
+    console.error("log fetch failed", e);
+  }
+}
+
+// Poll logs every 5s
+setInterval(fetchLogs, 5000);
+fetchLogs();
+```
+
+---
+
+## ✅ Result
+
+- A new **Logs card** appears in your cockpit UI.  
+- It automatically refreshes every 5 seconds with the last 50 log entries.  
+- Each entry shows timestamp, subject/level, and payload/message.  
+- You now have a **browser‑based log viewer** — no need to open the Replit shell.
+
+---
+
+👉 Next step: do you want me to also scaffold a **filter/search bar** in the Logs panel (so you can quickly filter by subject like `dao.treasury` or `nlm.response`)? That would make it easier to trace specific streams in the cockpit.

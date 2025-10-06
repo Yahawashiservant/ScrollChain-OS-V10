@@ -1,0 +1,88 @@
+Great — let’s tackle this in two parts:  
+
+1. **Explain what you’re seeing in those outputs**  
+2. **Scaffold the filter/search bar for the Logs panel**  
+
+---
+
+## 🧾 What your outputs mean
+
+### Agent Activity Monitor output
+That block is from your `check_agent_activity.sh` script. It’s essentially a **diagnostic ritual** for your ScrollChain mesh:
+
+- **📡 Recent Agent Executions** → It found a log file (`rental_logs.log`) where recent agent runs are recorded.  
+- **🔄 Active Agent Scripts** → It confirms which shell scripts are executable and running (`cid_tracker.sh`, `memory_feedback.sh`, `deploy_agents.sh`).  
+- **📊 Agent Registry Status** → The registry file exists, but no agents are currently registered in it.  
+- **🌀 Running Ritual Activations** → This is your “activation sequence”: trait loaders, mnemonic lineage synthesis, vault binding, CID tracking, memory feedback loop. These are your symbolic steps for wiring traits into the ScrollChain meta‑structure.  
+- **✅ Agent Activity Check Complete** → The script finished successfully.  
+
+So in plain terms: your agent scripts are alive, the registry exists but is empty, and the ritual steps are being simulated/logged. It’s a **status check** of your ScrollChainOS environment.
+
+### Cockpit server output
+```
+> scrollchain-cockpit@1.0.0 start
+> node src/server.js
+
+[nats] NATS_URL not set
+[server] 🚀 Cockpit online at :3000
+```
+This means:
+- Your Node cockpit server is running fine on port 3000.  
+- But you haven’t set the `NATS_URL` secret in Replit yet, so it can’t connect to your mesh broker. Until you set that, the cockpit will run but won’t receive live mesh events.  
+
+---
+
+## 🔧 Logs Panel with Filter/Search
+
+Here’s how to extend the Logs panel in `public/index.html`:
+
+### Add filter UI
+```html
+<!-- Logs Panel -->
+<div class="card" style="grid-column: span 2;">
+  <h3>Logs</h3>
+  <input id="logFilter" placeholder="Filter by subject (e.g. dao.treasury)" style="width:100%; margin-bottom:8px;" />
+  <pre id="logs" style="max-height:300px; overflow:auto;"></pre>
+</div>
+```
+
+### Update script
+```js
+async function fetchLogs() {
+  try {
+    const res = await fetch("/api/logs?n=100");
+    const data = await res.json();
+    const logs = document.getElementById("logs");
+    const filter = document.getElementById("logFilter").value.toLowerCase();
+
+    logs.textContent = data.entries
+      .filter(e => {
+        const subj = (e.subject || e.level || "").toLowerCase();
+        return !filter || subj.includes(filter);
+      })
+      .map(e => `[${e.ts || "??"}] ${e.subject || e.level || ""} ${JSON.stringify(e.payload || e.message || e)}`)
+      .join("\n");
+  } catch (e) {
+    console.error("log fetch failed", e);
+  }
+}
+
+document.getElementById("logFilter").addEventListener("input", fetchLogs);
+
+// Poll logs every 5s
+setInterval(fetchLogs, 5000);
+fetchLogs();
+```
+
+---
+
+## ✅ Result
+- You now have a **Logs card** with a search bar.  
+- Type `dao.treasury` or `nlm.response` and only those entries will show.  
+- It auto‑refreshes every 5 seconds, so you can tail logs live while filtering.  
+
+---
+
+👉 Next step: set your `NATS_URL` in Replit Secrets so the cockpit actually connects to your mesh broker. Once that’s in place, you’ll see real‑time subjects like `market.agents` and `dao.treasury` flowing into both the ScrollMarket panels and your new Logs panel.  
+
+Do you want me to scaffold a **Secrets checklist** (all env vars you should set in Replit for full orchestration: NATS, Ollama/HF, Mesh API) so you don’t miss any?
