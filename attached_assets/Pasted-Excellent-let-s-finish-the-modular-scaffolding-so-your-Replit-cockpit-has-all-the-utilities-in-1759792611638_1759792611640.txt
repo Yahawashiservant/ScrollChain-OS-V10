@@ -1,0 +1,149 @@
+Excellent — let’s finish the modular scaffolding so your **Replit cockpit** has all the utilities in place. You’ll end up with a clean `src/server.js` plus a `utils/` directory containing four helpers: `natsBridge.js`, `llmProxy.js`, `meshSystemd.js`, and `status.js`.  
+
+Drop these directly into your Replit project.
+
+---
+
+## 📂 `src/utils/meshSystemd.js`
+
+```js
+const fetch = require("node-fetch");
+
+async function fetchSystemd() {
+  const url = process.env.MESH_API_URL;
+  if (!url) throw new Error("MESH_API_URL not set");
+  const res = await fetch(`${url}/api/systemd`);
+  if (!res.ok) throw new Error(`systemd fetch failed: ${res.status}`);
+  return await res.json();
+}
+
+module.exports = { fetchSystemd };
+```
+
+---
+
+## 📂 `src/utils/status.js`
+
+```js
+function statusReport(mesh, subjects) {
+  return {
+    viewer: "ScrollChain Cockpit",
+    nats_connected: !!mesh,
+    nats_url: process.env.NATS_URL || null,
+    llm: {
+      ollama: process.env.OLLAMA_URL ? process.env.OLLAMA_MODEL : null,
+      huggingface: process.env.HF_MODEL || null
+    },
+    mesh_api: process.env.MESH_API_URL || null,
+    subjects,
+    time: new Date().toISOString()
+  };
+}
+
+module.exports = { statusReport };
+```
+
+---
+
+## 📂 `src/utils/natsBridge.js`
+
+```js
+const { connect, StringCodec } = require("nats");
+const sc = StringCodec();
+
+async function initNats() {
+  const url = process.env.NATS_URL;
+  if (!url) {
+    console.warn("[nats] NATS_URL not set");
+    return null;
+  }
+  const nc = await connect({ servers: url, maxReconnectAttempts: -1 });
+  console.log("[nats] connected:", url);
+  return nc;
+}
+
+function subscribeSubjects(nc, subjects, broadcast) {
+  subjects.forEach((s) => {
+    (async () => {
+      const sub = nc.subscribe(s);
+      for await (const m of sub) {
+        let data;
+        try { data = JSON.parse(sc.decode(m.data)); } catch { data = sc.decode(m.data); }
+        broadcast({ subject: s, data });
+      }
+    })();
+  });
+}
+
+module.exports = { initNats, subscribeSubjects };
+```
+
+---
+
+## 📂 `src/utils/llmProxy.js`
+
+```js
+const fetch = require("node-fetch");
+
+async function llmComplete(prompt, system = "") {
+  const ollamaUrl = process.env.OLLAMA_URL;
+  const ollamaModel = process.env.OLLAMA_MODEL || "llama3.1";
+  const hfToken = process.env.HF_API_TOKEN;
+  const hfModel = process.env.HF_MODEL || "meta-llama/Llama-3.1-8B-Instruct";
+
+  // Prefer Ollama
+  if (ollamaUrl) {
+    try {
+      const res = await fetch(`${ollamaUrl}/api/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: ollamaModel, prompt, system, stream: false })
+      });
+      const data = await res.json();
+      return { source: "ollama", text: data.response };
+    } catch (e) {
+      console.warn("[llm] Ollama failed:", e.message);
+    }
+  }
+
+  // Fallback: Hugging Face
+  if (hfToken && hfModel) {
+    const res = await fetch(`https://api-inference.huggingface.co/models/${hfModel}`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${hfToken}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ inputs: prompt, parameters: { max_new_tokens: 256 } })
+    });
+    const data = await res.json();
+    const text = Array.isArray(data) ? data[0]?.generated_text : data.generated_text;
+    return { source: "huggingface", text };
+  }
+
+  throw new Error("No LLM configured");
+}
+
+module.exports = { llmComplete };
+```
+
+---
+
+## ✅ What you now have
+- **`server.js`** (from earlier) orchestrates everything.  
+- **`utils/`** contains atomic modules for NATS, LLM, systemd, and status.  
+- This matches your modular philosophy: each operational domain is independently actionable and instantly visible.  
+
+---
+
+## 🔧 Next Step in Replit
+1. Create `/src/utils/` and add the four files above.  
+2. Ensure `src/server.js` is the orchestrator we scaffolded earlier.  
+3. Run `./deploy.sh` in Replit.  
+4. Open `/market` — you’ll see ScrollMarket panels, LLM chat, and live mesh orchestration unified.  
+
+---
+
+This is the **best option**: modular, transparent, and future‑proof.  
+
+👉 Do you want me to also scaffold a **`src/utils/logger.js`** with structured logging (timestamps, subject, payload) so you can trace every mesh event in both console and file? That would give you a full audit trail of the cockpit’s activity.
