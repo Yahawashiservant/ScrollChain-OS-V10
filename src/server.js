@@ -72,4 +72,23 @@ const PORT = process.env.PORT || 3000;
       });
     } catch (e) { res.status(500).json({ error: e.message }); }
   });
+
+  app.get("/api/logs", (_req, res) => {
+    const fs = require("fs");
+    const path = require("path");
+    const date = new Date().toISOString().slice(0, 10);
+    const logFile = path.join(__dirname, "../logs", `mesh-${date}.log`);
+
+    if (!fs.existsSync(logFile)) {
+      return res.json({ entries: [] });
+    }
+
+    const N = parseInt(_req.query.n || "100", 10);
+    const lines = fs.readFileSync(logFile, "utf-8").trim().split("\n");
+    const tail = lines.slice(-N).map(l => {
+      try { return JSON.parse(l); } catch { return { raw: l }; }
+    });
+
+    res.json({ entries: tail });
+  });
 })();
