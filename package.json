@@ -1,0 +1,16 @@
+{
+  "name": "scrollchain-cockpit",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "NODE_ENV=development node src/server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "nats": "^2.29.3",
+    "node-fetch": "^3.3.2",
+    "ws": "^8.18.0"
+  }
+}

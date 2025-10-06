@@ -1,0 +1,126 @@
+I see exactly what’s happening, Keith — your Replit workspace doesn’t yet have the **Node cockpit scaffolding** in place, so when you run `npm install` it fails because there’s no `package.json`, and when you try to run `./deploy.sh` or `./push.sh` the files either don’t exist or don’t have the right permissions.
+
+Let’s fix this cleanly:
+
+---
+
+## 1. Create the missing files
+In your Replit file tree, add these two files at the root of the project:
+
+### `package.json`
+```json
+{
+  "name": "scrollchain-cockpit",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "NODE_ENV=development node src/server.js"
+  },
+  "dependencies": {
+    "cors": "2.8.5",
+    "express": "4.19.2",
+    "nats": "2.16.1",
+    "node-fetch": "3.3.2",
+    "ws": "8.18.0"
+  }
+}
+```
+
+### `deploy.sh`
+```bash
+#!/bin/bash
+set -e
+
+echo "🚀 ScrollChain Cockpit Deploy Script"
+
+# Ensure git is initialized and remote is set to your GitHub repo
+if [ ! -d ".git" ]; then
+  echo "🔧 Initializing git repo..."
+  git init
+  git remote add origin https://github.com/Yahawashiservant/ScrollChain-OS-V10.git
+else
+  echo "🔧 Git repo already initialized."
+  git remote set-url origin https://github.com/Yahawashiservant/ScrollChain-OS-V10.git
+fi
+
+# Fetch and reset to latest main branch
+echo "📥 Pulling latest code from GitHub..."
+git fetch origin main
+git reset --hard origin/main
+
+# Install dependencies
+echo "📦 Installing dependencies..."
+npm install
+
+# Relaunch the cockpit
+echo "▶️ Starting cockpit server..."
+npm run start
+```
+
+### `push.sh` (for Ubuntu side)
+```bash
+#!/bin/bash
+set -e
+
+echo "🚀 ScrollChain Cockpit Push Script"
+
+if [ ! -d ".git" ]; then
+  echo "🔧 Initializing git repo..."
+  git init
+  git remote add origin https://github.com/Yahawashiservant/ScrollChain-OS-V10.git
+else
+  echo "🔧 Git repo already initialized."
+  git remote set-url origin https://github.com/Yahawashiservant/ScrollChain-OS-V10.git
+fi
+
+echo "📂 Staging changes..."
+git add -A
+
+COMMIT_MSG="Update from Ubuntu mesh: $(date '+%Y-%m-%d %H:%M:%S')"
+echo "📝 Committing: $COMMIT_MSG"
+git commit -m "$COMMIT_MSG" || echo "⚠️ No changes to commit."
+
+echo "📤 Pushing to GitHub..."
+git branch -M main
+git push -u origin main
+
+echo "✅ Push complete. Now run ./deploy.sh in Replit to pull and relaunch."
+```
+
+---
+
+## 2. Fix permissions
+In your Replit shell, run:
+
+```bash
+chmod +x deploy.sh
+chmod +x push.sh
+```
+
+---
+
+## 3. Run the deploy
+Now you can do:
+
+```bash
+./deploy.sh
+```
+
+This will pull your repo, install dependencies, and start the Node cockpit.
+
+---
+
+## 4. Verify
+- If you see `npm error enoent` again, it means `package.json` is still missing or not at the root. Double‑check it’s in `/home/runner/workspace/package.json`.  
+- If `bash: Permission denied` happens again, make sure you ran `chmod +x` inside Replit.  
+
+---
+
+✅ Once this is in place, you’ll have a working **deploy/push loop**:
+- On Ubuntu: `./push.sh` → pushes changes to GitHub.  
+- On Replit: `./deploy.sh` → pulls latest, installs, launches cockpit.  
+
+---
+
+Do you want me to also scaffold a **minimal `src/server.js`** (Express + NATS + WS + LLM routes) so you’re guaranteed a clean boot once you run `./deploy.sh`? That way you won’t hit “file not found” errors when the server tries to start.
