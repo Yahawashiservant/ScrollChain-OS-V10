@@ -12,7 +12,7 @@ expertMode = true
 channel = "stable-25_05"
 
 [workflows]
-runButton = "Project"
+runButton = "ScrollChain Cockpit"
 
 [[workflows.workflow]]
 name = "Project"
@@ -34,3 +34,16 @@ waitForPort = 3000
 
 [workflows.workflow.metadata]
 outputType = "console"
+
+[[workflows.workflow]]
+name = "ScrollChain Cockpit"
+author = 21347567
+mode = "sequential"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "bash check_agent_activity.sh"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npm run start"

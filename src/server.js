@@ -1,58 +1,75 @@
-const express = require('express');
-const cors = require('cors');
-const WebSocket = require('ws');
 
-const app = express();
+const express = require("express");
+const cors = require("cors");
+const WebSocket = require("ws");
+const { initNats, subscribeSubjects } = require("./utils/natsBridge");
+const { llmComplete } = require("./utils/llmProxy");
+const { fetchSystemd } = require("./utils/meshSystemd");
+const { statusReport } = require("./utils/status");
+
 const PORT = process.env.PORT || 3000;
 
-app.use(cors());
-app.use(express.json());
+(async () => {
+  const app = express();
+  app.use(cors());
+  app.use(express.json({ limit: "1mb" }));
+  app.use(express.static("public"));
 
-// Health check endpoint
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok', service: 'scrollchain-cockpit', timestamp: new Date().toISOString() });
-});
-
-// Cockpit status endpoint
-app.get('/api/cockpit/status', (req, res) => {
-  res.json({
-    cockpit: 'active',
-    nodes: [],
-    connections: 0,
-    uptime: process.uptime()
+  const server = app.listen(PORT, "0.0.0.0", () => {
+    console.log(`[server] 🚀 Cockpit online at :${PORT}`);
   });
-});
 
-// LLM routes placeholder
-app.post('/api/llm/query', (req, res) => {
-  const { query } = req.body;
-  res.json({
-    status: 'received',
-    query,
-    response: 'LLM endpoint active - integration pending'
-  });
-});
+  // WebSocket
+  const wss = new WebSocket.Server({ server, path: "/ws" });
+  function broadcast(obj) {
+    const msg = JSON.stringify(obj);
+    wss.clients.forEach((c) => {
+      if (c.readyState === WebSocket.OPEN) c.send(msg);
+    });
+  }
 
-// Start HTTP server
-const server = app.listen(PORT, '0.0.0.0', () => {
-  console.log(`🚀 ScrollChain Cockpit running on port ${PORT}`);
-  console.log(`🔗 Health check: http://localhost:${PORT}/health`);
-});
+  // NATS
+  const mesh = await initNats();
+  const subjects = [
+    "market.>", "dao.>", "vault.>", "mint.>",
+    "nlm.response", "mesh.status", "agent.>",
+    "youtube.new.video", "social.>", "community.>"
+  ];
+  if (mesh) subscribeSubjects(mesh, subjects, broadcast);
 
-// WebSocket server
-const wss = new WebSocket.Server({ server });
-
-wss.on('connection', (ws) => {
-  console.log('🔌 New WebSocket connection');
+  // Routes
+  app.get("/api/status", (_req, res) => res.json(statusReport(mesh, subjects)));
   
-  ws.on('message', (message) => {
-    console.log('📨 Received:', message.toString());
-    ws.send(JSON.stringify({ echo: message.toString(), timestamp: Date.now() }));
+  app.get("/api/systemd", async (_req, res) => {
+    try { res.json(await fetchSystemd()); }
+    catch (e) { res.status(500).json({ error: e.message }); }
   });
   
-  ws.on('close', () => {
-    console.log('🔌 WebSocket connection closed');
+  app.post("/api/pub/:subject", async (req, res) => {
+    const subj = req.params.subject;
+    const payload = req.body || {};
+    if (mesh) await mesh.publish(subj, JSON.stringify(payload));
+    broadcast({ subject: subj, data: payload });
+    res.json({ ok: true, subject: subj });
   });
-});
+  
+  app.post("/api/llm/complete", async (req, res) => {
+    const { prompt, system } = req.body || {};
+    if (!prompt) return res.status(400).json({ error: "prompt required" });
+    try {
+      const out = await llmComplete(prompt, system);
+      if (mesh) await mesh.publish("nlm.response", JSON.stringify({ ...out, ts: Date.now() }));
+      res.json(out);
+    } catch (e) { res.status(500).json({ error: e.message }); }
+  });
 
-console.log('📡 WebSocket server ready');
+  app.get("/api/agents/activity", async (_req, res) => {
+    try {
+      const exec = require("child_process").exec;
+      exec("bash -c 'find . -name \"*.sh\" -type f -exec grep -l \"Agent\\|CID\\|agent\" {} \\; | head -20'", (err, stdout) => {
+        const agents = stdout.trim().split("\n").filter(Boolean);
+        res.json({ agents, timestamp: new Date().toISOString() });
+      });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+  });
+})();
