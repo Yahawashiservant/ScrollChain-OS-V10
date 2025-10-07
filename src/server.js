@@ -19,23 +19,41 @@ const PORT = process.env.PORT || 3000;
   });
 
   // WebSocket
-  const wss = new WebSocket.Server({ server, path: "/ws" });
-  const clients = new Set(); // Keep track of connected clients
+  const wss = new WebSocket.Server({ 
+    server, 
+    path: "/ws",
+    perMessageDeflate: false
+  });
+  const clients = new Set();
+  
   function broadcast(obj) {
     const msg = JSON.stringify(obj);
     clients.forEach((c) => {
-      if (c.readyState === WebSocket.OPEN) c.send(msg);
+      if (c.readyState === WebSocket.OPEN) {
+        try {
+          c.send(msg);
+        } catch (e) {
+          console.error('[WS] Broadcast error:', e.message);
+        }
+      }
     });
   }
 
-  // WebSocket for live updates
-  wss.on('connection', (ws) => {
-    console.log('[WS] Client connected');
+  wss.on('connection', (ws, req) => {
+    console.log('[WS] Client connected from', req.socket.remoteAddress);
     clients.add(ws);
+    
+    ws.on('error', (err) => {
+      console.error('[WS] WebSocket error:', err.message);
+    });
+    
     ws.on('close', () => {
       console.log('[WS] Client disconnected');
       clients.delete(ws);
     });
+    
+    // Send initial status
+    ws.send(JSON.stringify({ subject: 'system.connected', data: { timestamp: Date.now() } }));
   });
 
   // NATS

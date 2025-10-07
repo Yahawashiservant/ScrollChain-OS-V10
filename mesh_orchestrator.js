@@ -60,7 +60,9 @@ class MeshOrchestrator {
     await this.startService('cockpit', 'node', ['src/server.js'], {
       env: {
         PORT: '3000',
-        NATS_URL: process.env.NATS_URL || 'nats://demo.nats.io:4222'
+        NATS_URL: process.env.NATS_URL || 'nats://demo.nats.io:4222',
+        OLLAMA_URL: process.env.OLLAMA_URL || 'http://127.0.0.1:11434',
+        OLLAMA_MODEL: process.env.OLLAMA_MODEL || 'llama3.1'
       }
     });
 
