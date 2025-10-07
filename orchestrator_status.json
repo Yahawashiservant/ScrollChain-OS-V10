@@ -1,0 +1,114 @@
+[
+  {
+    "agent": "climate",
+    "file": "climate-agent.js",
+    "pid": 27835,
+    "active": false,
+    "subject": "mesh.agent.climate.query"
+  },
+  {
+    "agent": "compliance",
+    "file": "compliance-agent.js",
+    "pid": 27836,
+    "active": false,
+    "subject": "mesh.agent.compliance.query"
+  },
+  {
+    "agent": "education",
+    "file": "education-agent.js",
+    "pid": 27837,
+    "active": false,
+    "subject": "mesh.agent.education.query"
+  },
+  {
+    "agent": "energy",
+    "file": "energy-agent.js",
+    "pid": 27838,
+    "active": false,
+    "subject": "mesh.agent.energy.query"
+  },
+  {
+    "agent": "factory-anything",
+    "file": "factory-anything.js",
+    "pid": 27839,
+    "active": false,
+    "subject": "mesh.agent.factory-anything.query"
+  },
+  {
+    "agent": "factory-deploy",
+    "file": "factory-deploy.js",
+    "pid": 27845,
+    "active": false,
+    "subject": "mesh.agent.factory-deploy.query"
+  },
+  {
+    "agent": "factory-plan",
+    "file": "factory-plan.js",
+    "pid": 27846,
+    "active": false,
+    "subject": "mesh.agent.factory-plan.query"
+  },
+  {
+    "agent": "factory-scaffold",
+    "file": "factory-scaffold.js",
+    "pid": 27874,
+    "active": false,
+    "subject": "mesh.agent.factory-scaffold.query"
+  },
+  {
+    "agent": "governance",
+    "file": "governance-agent.js",
+    "pid": 27878,
+    "active": false,
+    "subject": "mesh.agent.governance.query"
+  },
+  {
+    "agent": "identity",
+    "file": "identity-agent.js",
+    "pid": 27890,
+    "active": false,
+    "subject": "mesh.agent.identity.query"
+  },
+  {
+    "agent": "legal",
+    "file": "legal-agent.js",
+    "pid": 27892,
+    "active": false,
+    "subject": "mesh.agent.legal.query"
+  },
+  {
+    "agent": "logistics",
+    "file": "logistics-agent.js",
+    "pid": 27898,
+    "active": false,
+    "subject": "mesh.agent.logistics.query"
+  },
+  {
+    "agent": "media",
+    "file": "media-agent.js",
+    "pid": 27900,
+    "active": false,
+    "subject": "mesh.agent.media.query"
+  },
+  {
+    "agent": "research",
+    "file": "research-agent.js",
+    "pid": 27909,
+    "active": false,
+    "subject": "mesh.agent.research.query"
+  },
+  {
+    "agent": "supplychain",
+    "file": "supplychain-agent.js",
+    "pid": 27914,
+    "active": false,
+    "subject": "mesh.agent.supplychain.query"
+  },
+  {
+    "agent": "treasury",
+    "file": "treasury-agent.js",
+    "pid": 27917,
+    "active": false,
+    "subject": "mesh.agent.treasury.query"
+  }
+]

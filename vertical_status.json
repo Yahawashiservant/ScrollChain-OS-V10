@@ -1,85 +1,114 @@
 [
   {
-    "vertical": "climate",
-    "subject": "mesh.vertical.climate.query",
+    "agent": "climate",
+    "file": "climate-agent.js",
+    "pid": 14624,
     "active": false,
-    "pid": "null"
-  }
-,
+    "subject": "mesh.agent.climate.query"
+  },
   {
-    "vertical": "compliance",
-    "subject": "mesh.vertical.compliance.query",
+    "agent": "compliance",
+    "file": "compliance-agent.js",
+    "pid": 14626,
     "active": false,
-    "pid": "null"
-  }
-,
+    "subject": "mesh.agent.compliance.query"
+  },
   {
-    "vertical": "education",
-    "subject": "mesh.vertical.education.query",
+    "agent": "education",
+    "file": "education-agent.js",
+    "pid": 14627,
     "active": false,
-    "pid": "null"
-  }
-,
+    "subject": "mesh.agent.education.query"
+  },
   {
-    "vertical": "energy",
-    "subject": "mesh.vertical.energy.query",
+    "agent": "energy",
+    "file": "energy-agent.js",
+    "pid": 14628,
     "active": false,
-    "pid": "null"
-  }
-,
+    "subject": "mesh.agent.energy.query"
+  },
   {
-    "vertical": "governance",
-    "subject": "mesh.vertical.governance.query",
+    "agent": "factory-anything",
+    "file": "factory-anything.js",
+    "pid": 14634,
     "active": false,
-    "pid": "null"
-  }
-,
+    "subject": "mesh.agent.factory-anything.query"
+  },
   {
-    "vertical": "identity",
-    "subject": "mesh.vertical.identity.query",
+    "agent": "factory-deploy",
+    "file": "factory-deploy.js",
+    "pid": 14635,
     "active": false,
-    "pid": "null"
-  }
-,
+    "subject": "mesh.agent.factory-deploy.query"
+  },
   {
-    "vertical": "legal",
-    "subject": "mesh.vertical.legal.query",
+    "agent": "factory-plan",
+    "file": "factory-plan.js",
+    "pid": 14639,
     "active": false,
-    "pid": "null"
-  }
-,
+    "subject": "mesh.agent.factory-plan.query"
+  },
   {
-    "vertical": "logistics",
-    "subject": "mesh.vertical.logistics.query",
+    "agent": "factory-scaffold",
+    "file": "factory-scaffold.js",
+    "pid": 14659,
     "active": false,
-    "pid": "null"
-  }
-,
+    "subject": "mesh.agent.factory-scaffold.query"
+  },
   {
-    "vertical": "media",
-    "subject": "mesh.vertical.media.query",
+    "agent": "governance",
+    "file": "governance-agent.js",
+    "pid": 14662,
     "active": false,
-    "pid": "null"
-  }
-,
+    "subject": "mesh.agent.governance.query"
+  },
   {
-    "vertical": "research",
-    "subject": "mesh.vertical.research.query",
+    "agent": "identity",
+    "file": "identity-agent.js",
+    "pid": 14672,
     "active": false,
-    "pid": "null"
-  }
-,
+    "subject": "mesh.agent.identity.query"
+  },
   {
-    "vertical": "supplychain",
-    "subject": "mesh.vertical.supplychain.query",
+    "agent": "legal",
+    "file": "legal-agent.js",
+    "pid": 14674,
     "active": false,
-    "pid": "null"
-  }
-,
+    "subject": "mesh.agent.legal.query"
+  },
   {
-    "vertical": "treasury",
-    "subject": "mesh.vertical.treasury.query",
+    "agent": "logistics",
+    "file": "logistics-agent.js",
+    "pid": 14687,
     "active": false,
-    "pid": "null"
+    "subject": "mesh.agent.logistics.query"
+  },
+  {
+    "agent": "media",
+    "file": "media-agent.js",
+    "pid": 14692,
+    "active": false,
+    "subject": "mesh.agent.media.query"
+  },
+  {
+    "agent": "research",
+    "file": "research-agent.js",
+    "pid": 14693,
+    "active": false,
+    "subject": "mesh.agent.research.query"
+  },
+  {
+    "agent": "supplychain",
+    "file": "supplychain-agent.js",
+    "pid": 14695,
+    "active": false,
+    "subject": "mesh.agent.supplychain.query"
+  },
+  {
+    "agent": "treasury",
+    "file": "treasury-agent.js",
+    "pid": 14705,
+    "active": false,
+    "subject": "mesh.agent.treasury.query"
   }
 ]

@@ -1,63 +1,38 @@
 // mesh_orchestrator.js
-// Self-discovering orchestrator for ScrollChain OS
-// Auto-spawns every *-agent.js in agents/
+// ScrollChain Orchestrator with status file output
 
-const { spawn } = require('child_process');
-const fs = require('fs');
-const path = require('path');
+const { spawn } = require("child_process");
+const fs = require("fs");
 
-const agentsDir = path.join(__dirname, 'agents');
-const logsDir = path.join(__dirname, 'logs');
-if (!fs.existsSync(logsDir)) fs.mkdirSync(logsDir);
+const agents = fs.readdirSync("./agents").filter(f => f.endsWith(".js"));
+const statusFile = "orchestrator_status.json";
+let status = [];
 
-let processes = {};
+function writeStatus() {
+  fs.writeFileSync(statusFile, JSON.stringify(status, null, 2));
+}
 
 function startAgent(file) {
-  const agentName = path.basename(file, '.js');
-  const logFile = fs.createWriteStream(path.join(logsDir, `${agentName}.log`), { flags: 'a' });
-
-  console.log(`🚀 Starting agent: ${agentName}`);
-  const proc = spawn('node', [path.join(agentsDir, file)], {
-    env: { ...process.env, VERTICAL: agentName.replace('-agent', '') },
-    stdio: ['ignore', 'pipe', 'pipe']
+  const name = file.replace(/-agent\.js$/, "").replace(/\.js$/, "");
+  const proc = spawn("node", [`agents/${file}`], {
+    env: { ...process.env, VERTICAL: name },
+    stdio: "inherit"
   });
+  const entry = {
+    agent: name,
+    file,
+    pid: proc.pid,
+    active: true,
+    subject: `mesh.agent.${name}.query`
+  };
+  status.push(entry);
+  writeStatus();
 
-  proc.stdout.pipe(logFile);
-  proc.stderr.pipe(logFile);
-
-  proc.on('exit', code => {
-    console.log(`⚠️ Agent ${agentName} exited with code ${code}`);
-    // Auto-restart
-    setTimeout(() => startAgent(file), 3000);
+  proc.on("exit", () => {
+    entry.active = false;
+    writeStatus();
   });
-
-  processes[agentName] = proc;
 }
 
-function startAll() {
-  const files = fs.readdirSync(agentsDir).filter(f => f.endsWith('-agent.js'));
-  files.forEach(startAgent);
-}
-
-function stopAll() {
-  Object.values(processes).forEach(proc => proc.kill());
-  processes = {};
-}
-
-const cmd = process.argv[2] || 'start';
-
-switch (cmd) {
-  case 'start':
-    startAll();
-    break;
-  case 'stop':
-    stopAll();
-    break;
-  case 'restart':
-    stopAll();
-    setTimeout(startAll, 1000);
-    break;
-  default:
-    console.log('Usage: node mesh_orchestrator.js [start|stop|restart]');
-}
-
+console.log("🚀 Orchestrator starting agents...");
+agents.forEach(startAgent);

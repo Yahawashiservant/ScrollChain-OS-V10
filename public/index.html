@@ -2,377 +2,93 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ScrollChain Cockpit</title>
+  <title>ScrollChain Cockpit — Natural Language Mesh</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: 'Courier New', monospace;
-      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-      color: #e0e0e0;
-      padding: 20px;
-    }
-    h1 {
-      text-align: center;
-      color: #00d9ff;
-      margin-bottom: 30px;
-      text-shadow: 0 0 20px rgba(0, 217, 255, 0.5);
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-      gap: 20px;
-      max-width: 1400px;
-      margin: 0 auto;
-    }
-    .card {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(0, 217, 255, 0.3);
-      border-radius: 8px;
-      padding: 20px;
-      backdrop-filter: blur(10px);
-    }
-    .card h3 {
-      color: #00d9ff;
-      margin-bottom: 15px;
-      border-bottom: 1px solid rgba(0, 217, 255, 0.2);
-      padding-bottom: 8px;
-    }
-    .status-badge {
-      display: inline-block;
-      padding: 4px 12px;
-      border-radius: 12px;
-      font-size: 12px;
-      font-weight: bold;
-    }
-    .status-connected { background: #22c55e; color: white; }
-    .status-disconnected { background: #ef4444; color: white; }
-    input, button {
-      width: 100%;
-      padding: 8px 12px;
-      margin: 5px 0;
-      border: 1px solid rgba(0, 217, 255, 0.3);
-      background: rgba(255, 255, 255, 0.05);
-      color: #e0e0e0;
-      border-radius: 4px;
-      font-family: 'Courier New', monospace;
-    }
-    button {
-      cursor: pointer;
-      background: rgba(0, 217, 255, 0.2);
-      transition: all 0.3s;
-    }
-    button:hover {
-      background: rgba(0, 217, 255, 0.4);
-    }
-    pre {
-      background: rgba(0, 0, 0, 0.3);
-      padding: 10px;
-      border-radius: 4px;
-      font-size: 11px;
-      line-height: 1.4;
-      max-height: 300px;
-      overflow: auto;
-    }
-    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .metric { text-align: center; padding: 10px; background: rgba(0, 0, 0, 0.2); border-radius: 4px; }
-    .metric-value { font-size: 24px; color: #00d9ff; font-weight: bold; }
-    .metric-label { font-size: 12px; color: #888; margin-top: 5px; }
+    body { background:#0a0f1c; color:#e0e0e0; font-family:sans-serif; margin:0; padding:1rem; }
+    h1 { color:#00ffe0; margin-bottom:0.5rem; }
+    .toolbar { display:flex; gap:0.5rem; margin-bottom:1rem; }
+    .toolbar input { flex:1; padding:0.6rem; background:#0f1628; border:1px solid #00ffe0; color:#e0e0e0; border-radius:6px; }
+    .toolbar button { padding:0.6rem 1rem; background:#00ffe0; border:none; border-radius:6px; color:#0a0f1c; font-weight:bold; cursor:pointer; }
+    .grid { display:flex; gap:1rem; }
+    .left, .right { flex:1; }
+    .dashboard { display:flex; flex-wrap:wrap; gap:0.75rem; margin-top:0.5rem; }
+    .panel { background:#141a2e; border:1px solid #00ffe0; border-radius:8px; padding:0.75rem; flex:1 1 250px; box-shadow:0 0 12px rgba(0,255,224,0.25); }
+    .panel h3 { margin:0 0 0.5rem 0; color:#00ffe0; }
+    .active { color:#00ff88; font-weight:bold; }
+    .inactive { color:#ff4444; font-weight:bold; }
+    pre { background:#0f1628; padding:0.5rem; border-radius:6px; max-height:200px; overflow:auto; }
+    .feed { background:#0f1628; padding:0.75rem; border-radius:8px; min-height:300px; white-space:pre-wrap; }
+    .meta { margin-bottom:0.5rem; }
   </style>
 </head>
 <body>
-  <h1>🧿 ScrollChain Cockpit</h1>
+  <h1>🧿 ScrollChain — Speak to the Mesh</h1>
+  <div class="toolbar">
+    <input id="nl" placeholder="e.g., create agent identity; create json traits-identity with { &quot;domains&quot;: [ &quot;KYC&quot;, &quot;PKI&quot; ] }">
+    <button id="send">Send</button>
+  </div>
 
   <div class="grid">
-    <!-- Status Card -->
-    <div class="card">
-      <h3>System Status</h3>
-      <div id="status">
-        <p>NATS: <span id="nats-status" class="status-badge status-disconnected">Disconnected</span></p>
-        <p>LLM: <span id="llm-status">Checking...</span></p>
-        <p>Mesh API: <span id="mesh-status">Checking...</span></p>
-        <p>Uptime: <span id="uptime">--</span></p>
-      </div>
+    <div class="left">
+      <div class="meta" id="meta">Waiting for mesh.status...</div>
+      <div class="dashboard" id="panels"></div>
     </div>
-
-    <!-- Metrics Card -->
-    <div class="card">
-      <h3>Agent Metrics</h3>
-      <div class="metrics" id="metrics">
-        <div class="metric">
-          <div class="metric-value" id="agent-count">0</div>
-          <div class="metric-label">Active Agents</div>
-        </div>
-        <div class="metric">
-          <div class="metric-value" id="message-count">0</div>
-          <div class="metric-label">Messages</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Publish Card -->
-    <div class="card">
-      <h3>Publish Message</h3>
-      <input id="pub-subject" placeholder="Subject (e.g., dao.treasury)" />
-      <input id="pub-message" placeholder='{"msg": "hello"}' />
-      <button onclick="publishMessage()">Publish</button>
-      <div id="pub-result" style="margin-top:10px; color:#22c55e;"></div>
-    </div>
-
-    <!-- LLM Card -->
-    <div class="card">
-      <h3>LLM Query</h3>
-      <input id="llm-prompt" placeholder="Ask anything..." />
-      <button onclick="queryLLM()">Ask</button>
-      <pre id="llm-response" style="margin-top:10px; min-height:80px;"></pre>
-    </div>
-
-    <!-- Logs Panel -->
-    <div class="card" style="grid-column: span 2;">
-      <h3>Logs</h3>
-      <input id="logFilter" placeholder="Filter by subject (e.g. dao.treasury, nlm.response)" />
-      <pre id="logs"></pre>
-    </div>
-
-    <!-- Live Feed -->
-    <div class="card" style="grid-column: span 2;">
-      <h3>Live Message Feed</h3>
-      <pre id="feed" style="max-height:400px;"></pre>
+    <div class="right">
+      <h3>Mesh events</h3>
+      <div id="feed" class="feed"></div>
     </div>
   </div>
 
   <script>
-    let ws;
-    let messageCount = 0;
-    let startTime = Date.now();
-    const feedEl = document.getElementById('feed');
-    const logsEl = document.getElementById('logs');
+    const nl = document.getElementById("nl");
+    const sendBtn = document.getElementById("send");
+    const metaDiv = document.getElementById("meta");
+    const panelsDiv = document.getElementById("panels");
+    const feedDiv = document.getElementById("feed");
 
-    // WebSocket connection
-    function connectWS() {
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${protocol}//${window.location.host}/ws`;
-      console.log('[ws] connecting to', wsUrl);
-      ws = new WebSocket(wsUrl);
-
-      ws.onopen = () => {
-        console.log('[ws] connected');
-        document.getElementById('nats-status').className = 'status-badge status-connected';
-        document.getElementById('nats-status').textContent = 'WebSocket Connected';
-      };
-
-      ws.onmessage = (e) => {
-        const msg = JSON.parse(e.data);
-        messageCount++;
-        document.getElementById('message-count').textContent = messageCount;
-
-        const line = `[${new Date().toLocaleTimeString()}] ${msg.subject}\n${JSON.stringify(msg.data, null, 2)}\n\n`;
-        feedEl.textContent = line + feedEl.textContent.slice(0, 5000);
-      };
-
-      ws.onerror = (e) => console.error('[ws] error', e);
-      ws.onclose = () => {
-        console.log('[ws] closed, reconnecting...');
-        setTimeout(connectWS, 3000);
-      };
-    }
-
-    // Fetch status
-    async function fetchStatus() {
+    sendBtn.onclick = async () => {
+      const text = nl.value.trim();
+      if (!text) return;
       try {
-        const res = await fetch('/api/status');
-        const data = await res.json();
-
-        document.getElementById('nats-status').className = 
-          data.nats_connected ? 'status-badge status-connected' : 'status-badge status-disconnected';
-        document.getElementById('nats-status').textContent = 
-          data.nats_connected ? 'Connected' : 'Disconnected';
-
-        document.getElementById('llm-status').textContent = 
-          data.llm.ollama || data.llm.huggingface || 'Not configured';
-
-        document.getElementById('mesh-status').textContent = 
-          data.mesh_api || 'Not configured';
+        const res = await fetch("/api/nlp", { method: "POST", body: text });
+        const j = await res.json();
+        feedDiv.textContent = `[NL SENT] ${j.sent}\n` + feedDiv.textContent;
+        nl.value = "";
       } catch (e) {
-        console.error('status fetch failed', e);
+        feedDiv.textContent = `[ERROR] ${e}\n` + feedDiv.textContent;
       }
-    }
+    };
 
-    // Fetch logs
-    async function fetchLogs() {
+    const evtSource = new EventSource("/events");
+    evtSource.addEventListener("status", (event) => {
       try {
-        const res = await fetch('/api/logs?n=100');
-        const data = await res.json();
-        const filter = document.getElementById('logFilter').value.toLowerCase();
-
-        logsEl.textContent = data.entries
-          .filter(e => {
-            const subj = (e.subject || e.level || '').toLowerCase();
-            return !filter || subj.includes(filter);
-          })
-          .map(e => `[${e.ts || '??'}] ${e.subject || e.level || ''} ${JSON.stringify(e.payload || e.message || e)}`)
-          .join('\n');
+        const mesh = JSON.parse(event.data);
+        metaDiv.innerHTML = `Host: ${mesh.host} | Timestamp: ${mesh.ts} | Agents: ${mesh.agents.length}`;
+        panelsDiv.innerHTML = "";
+        mesh.agents.forEach(agent => {
+          const panel = document.createElement("div");
+          panel.className = "panel";
+          panel.innerHTML = `
+            <h3>${agent.name}</h3>
+            <p><strong>File:</strong> ${agent.file}</p>
+            <p>Status: <span class="${agent.active ? "active" : "inactive"}">${agent.active ? "🟢 Active" : "🔴 Inactive"}</span></p>
+            <pre>${JSON.stringify(agent, null, 2)}</pre>
+          `;
+          panelsDiv.appendChild(panel);
+        });
       } catch (e) {
-        console.error('log fetch failed', e);
+        metaDiv.textContent = "Error parsing mesh.status";
       }
-    }
+    });
 
-    // Fetch agent activity
-    async function fetchAgents() {
+    evtSource.addEventListener("mesh", (event) => {
       try {
-        const res = await fetch('/api/agents/activity');
-        const data = await res.json();
-        document.getElementById('agent-count').textContent = data.agents?.length || 0;
-      } catch (e) {
-        console.error('agents fetch failed', e);
-      }
-    }
-
-    // Publish message
-    async function publishMessage() {
-      const subject = document.getElementById('pub-subject').value;
-      const message = document.getElementById('pub-message').value;
-
-      if (!subject) {
-        alert('Subject required');
-        return;
-      }
-
-      let payload = {};
-      try {
-        payload = message ? JSON.parse(message) : {};
+        const evt = JSON.parse(event.data);
+        feedDiv.textContent = `[${new Date(evt.ts).toLocaleTimeString()}] ${evt.type} — ${JSON.stringify(evt.emitted)}\n` + feedDiv.textContent;
       } catch {
-        payload = { text: message };
+        feedDiv.textContent = event.data + "\n" + feedDiv.textContent;
       }
-
-      try {
-        const res = await fetch(`/api/pub/${subject}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        document.getElementById('pub-result').textContent = `✓ Published to ${data.subject}`;
-        setTimeout(() => {
-          document.getElementById('pub-result').textContent = '';
-        }, 3000);
-      } catch (e) {
-        alert('Publish failed: ' + e.message);
-      }
-    }
-
-    // Query LLM
-    async function queryLLM() {
-      const prompt = document.getElementById('llm-prompt').value;
-      if (!prompt) return;
-
-      const responseEl = document.getElementById('llm-response');
-      responseEl.textContent = 'Thinking...';
-
-      try {
-        const res = await fetch('/api/llm/complete', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt })
-        });
-        const data = await res.json();
-        responseEl.textContent = `[${data.source}]\n${data.text}`;
-      } catch (e) {
-        responseEl.textContent = `Error: ${e.message}`;
-      }
-    }
-
-    // Update uptime
-    function updateUptime() {
-      const seconds = Math.floor((Date.now() - startTime) / 1000);
-      const h = Math.floor(seconds / 3600);
-      const m = Math.floor((seconds % 3600) / 60);
-      const s = seconds % 60;
-      document.getElementById('uptime').textContent = `${h}h ${m}m ${s}s`;
-    }
-
-    // Event listeners
-    document.getElementById('logFilter').addEventListener('input', fetchLogs);
-
-    // Initialize
-    connectWS();
-    fetchStatus();
-    fetchLogs();
-    fetchAgents();
-    setInterval(fetchStatus, 10000);
-    setInterval(fetchLogs, 5000);
-    setInterval(fetchAgents, 15000);
-    setInterval(updateUptime, 1000);
+    });
   </script>
-<div class="panel">
-  <h3>Legal Vertical</h3>
-  <input id="legal-input" placeholder="Ask Legal agent..." />
-  <button onclick="sendToVertical('legal')">Send</button>
-  <pre id="legal-output"></pre>
-</div>
-
-<div class="panel">
-  <h3>Energy Vertical</h3>
-  <input id="energy-input" placeholder="Ask Energy agent..." />
-  <button onclick="sendToVertical('energy')">Send</button>
-  <pre id="energy-output"></pre>
-</div>
-
-<div class="panel">
-  <h3>Compliance Vertical</h3>
-  <input id="compliance-input" placeholder="Ask Compliance agent..." />
-  <button onclick="sendToVertical('compliance')">Send</button>
-  <pre id="compliance-output"></pre>
-</div>
-
-<div class="panel">
-  <h3>Logistics Vertical</h3>
-  <input id="logistics-input" placeholder="Ask Logistics agent..." />
-  <button onclick="sendToVertical('logistics')">Send</button>
-  <pre id="logistics-output"></pre>
-</div>
-
-<div class="panel">
-  <h3>Treasury Vertical</h3>
-  <input id="treasury-input" placeholder="Ask Treasury agent..." />
-  <button onclick="sendToVertical('treasury')">Send</button>
-  <pre id="treasury-output"></pre>
-</div>
-
-<div class="panel">
-  <h3>Governance Vertical</h3>
-  <input id="governance-input" placeholder="Ask Governance agent..." />
-  <button onclick="sendToVertical('governance')">Send</button>
-  <pre id="governance-output"></pre>
-</div>
-
-<div class="panel">
-  <h3>Identity Vertical</h3>
-  <input id="identity-input" placeholder="Ask Identity agent..." />
-  <button onclick="sendToVertical('identity')">Send</button>
-  <pre id="identity-output"></pre>
-</div>
-
-<div class="panel">
-  <h3>Climate Vertical</h3>
-  <input id="climate-input" placeholder="Ask Climate agent..." />
-  <button onclick="sendToVertical('climate')">Send</button>
-  <pre id="climate-output"></pre>
-</div>
-
-<div class="panel">
-  <h3>Media Vertical</h3>
-  <input id="media-input" placeholder="Ask Media agent..." />
-  <button onclick="sendToVertical('media')">Send</button>
-  <pre id="media-output"></pre>
-</div>
-
-<div class="panel">
-  <h3>Research Vertical</h3>
-  <input id="research-input" placeholder="Ask Research agent..." />
-  <button onclick="sendToVertical('research')">Send</button>
-  <pre id="research-output"></pre>
-</div>
-
 </body>
 </html>

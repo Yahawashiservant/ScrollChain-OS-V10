@@ -1,57 +1,70 @@
-const express = require('express');
-const app = express();
-const path = require('path');
-
-app.use(express.static(__dirname));
-
-app.get('/viewer', (req, res) => {
-  res.sendFile(path.join(__dirname, 'ScrollChain-Viewer.html'));
-});
-
-app.listen(3000, () => {
-  console.log('ScrollChain Viewer running at http://localhost:3000/viewer');
-});
+// server.js — Cockpit server: NL -> NATS, live events via SSE
 
 const express = require("express");
-const { exec } = require("child_process");
-const fs = require("fs");
+const { connect } = require("nats");
 
 const app = express();
-app.use(express.text());
-
-// Serve static files
 app.use(express.static("public"));
+app.use(express.text({ type: "*/*" }));
 
-// Status endpoint
-app.get("/api/status/verticals", (req, res) => {
+let latestMeshStatus = null;
+let eventsBuffer = [];
+
+// Connect to NATS and subscribe to mesh.status + mesh.event
+(async () => {
   try {
-    const data = fs.readFileSync("vertical_status.json", "utf8");
-    res.json(JSON.parse(data));
+    const url = process.env.NATS_URL || "nats://127.0.0.1:4222";
+    const nc = await connect({ servers: url });
+    console.log(`✅ Connected to NATS at ${url}`);
+
+    // status
+    (async () => {
+      for await (const m of nc.subscribe("mesh.status")) {
+        latestMeshStatus = m.data.toString();
+      }
+    })();
+
+    // events stream
+    (async () => {
+      for await (const m of nc.subscribe("mesh.event")) {
+        const evt = m.data.toString();
+        eventsBuffer.push(evt);
+        if (eventsBuffer.length > 200) eventsBuffer.shift();
+      }
+    })();
+
+    // NL endpoint -> publish to mesh.nlp.command
+    app.post("/api/nlp", async (req, res) => {
+      const text = (req.body || "").toString().trim();
+      if (!text) return res.status(400).send("empty");
+      await nc.publish("mesh.nlp.command", Buffer.from(text));
+      res.json({ ok: true, sent: text });
+    });
+
+    // SSE endpoint: status + events
+    app.get("/events", (req, res) => {
+      res.setHeader("Content-Type", "text/event-stream");
+      res.setHeader("Cache-Control", "no-cache");
+      res.setHeader("Connection", "keep-alive");
+      res.flushHeaders();
+
+      const tick = setInterval(() => {
+        if (latestMeshStatus) res.write(`event: status\ndata: ${latestMeshStatus}\n\n`);
+        while (eventsBuffer.length) {
+          const evt = eventsBuffer.shift();
+          res.write(`event: mesh\ndata: ${evt}\n\n`);
+        }
+      }, 1000);
+
+      req.on("close", () => clearInterval(tick));
+    });
+
+    // Health
+    app.get("/health", (req, res) => res.send("OK"));
+
+    const PORT = process.env.PORT || 3000;
+    app.listen(PORT, () => console.log(`🚀 Cockpit on http://localhost:${PORT}`));
   } catch (err) {
-    res.status(500).send("Error reading vertical_status.json");
+    console.error("❌ NATS connect failed:", err);
   }
-});
-
-// Publish to NATS (already in your code)
-app.post("/api/pub/:subject", (req, res) => {
-  // existing NATS publish logic
-});
-
-// Run helper .sh
-app.post("/api/run/:vertical", (req, res) => {
-  const v = req.params.vertical;
-  const helper = `./helpers/call_${v}.sh`;
-  if (!fs.existsSync(helper)) {
-    return res.status(404).send(`Helper not found: ${helper}`);
-  }
-  exec(`${helper} "hydrated run"`, (err, stdout, stderr) => {
-    if (err) return res.status(500).send(stderr);
-    res.send(stdout);
-  });
-});
-
-// Health check
-app.get("/health", (req, res) => res.send("OK"));
-
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`🚀 Cockpit running on port ${PORT}`));
+})();

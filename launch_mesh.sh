@@ -1,40 +1,31 @@
 #!/bin/bash
 set -e
-
-# ==========================================
-# ScrollChain OS Launcher (Replit)
-# Starts orchestrator, status, and cockpit
-# ==========================================
-
-# 1. Ensure NATS_URL is set
-export NATS_URL=${NATS_URL:-"nats://127.0.0.1:4222"}
+export NATS_URL=${NATS_URL:-"nats://2.tcp.ngrok.io:16007"}
 echo "🌐 Using NATS_URL=$NATS_URL"
 
-# 2. Kill any old processes
+# stop old
+pkill -f "node .*agents/.*-agent.js" || true
 pkill -f "mesh_orchestrator.js" || true
 pkill -f "server.js" || true
 sleep 1
 
-# 3. Start orchestrator (self-discovering)
-echo "🚀 Starting ScrollChain Orchestrator..."
+# background hydration
+mkdir -p logs
+echo "💧 Hydrating (bg)..."
+nohup ./hydrate_all.sh > logs/hydrate_all.log 2>&1 &
+
+# start orchestrator (single source of truth)
+echo "🚀 Starting orchestrator..."
 nohup node mesh_orchestrator.js start > logs/mesh.log 2>&1 &
 
-# 4. Wait for agents to initialize
-echo "⏳ Waiting for agents..."
-sleep 5
+# DO NOT run run_all_agents.sh (avoid double-spawn)
+# ./run_all_agents.sh
 
-# 5. Generate vertical status
-echo "📡 Generating vertical status..."
-./generate_vertical_status.sh
-
-# 6. Start cockpit server (Express/Node)
-echo "🖥️  Starting cockpit server on port 3000..."
+# cockpit
+echo "🖥️ Starting cockpit (3000)..."
 nohup node server.js > logs/cockpit.log 2>&1 &
 
-# 7. Show summary
-echo "✅ Mesh launched!"
-echo "📊 Current verticals:"
-cat vertical_status.json
-echo
-echo "🔗 Cockpit available at: https://ScrollChain-OS-V10.keithwhitfield.repl.co"
-
+# status
+./generate_vertical_status.sh
+echo "✅ Mesh bridged. Cockpit at https://ScrollChain-OS-V10.keithwhitfield.repl.co"
+echo "📜 tail -f logs/hydrate_all.log"

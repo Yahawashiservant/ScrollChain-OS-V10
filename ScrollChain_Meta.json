@@ -16,3 +16,93 @@
     "glyph002": "Vault Whisper hums with ancestral memory."
   }
 }
+{
+  "cid_seer_agent_scroll_20251007_044311": {
+    "role": "Seer",
+    "vault_path": "vault_logs/cid_seer_agent_scroll_20251007_044311.log",
+    "decay_weight": "8.88",
+    "annotated": true,
+    "timestamp": "20251007_044311",
+    "marketplace_ready": true
+  }
+}
+{
+  "cid_seer_agent_scroll_20251007_045710": {
+    "role": "Seer",
+    "vault_path": "vault_logs/cid_seer_agent_scroll_20251007_045710.log",
+    "decay_weight": "8.88",
+    "annotated": true,
+    "timestamp": "20251007_045710",
+    "marketplace_ready": true
+  }
+}
+{
+  "cid_seer_agent_scroll_20251007_050151": {
+    "role": "Seer",
+    "vault_path": "vault_logs/cid_seer_agent_scroll_20251007_050151.log",
+    "decay_weight": "8.88",
+    "annotated": true,
+    "timestamp": "20251007_050151",
+    "marketplace_ready": true
+  }
+}
+{
+  "cid_seer_agent_scroll_20251007_050812": {
+    "role": "Seer",
+    "vault_path": "vault_logs/cid_seer_agent_scroll_20251007_050812.log",
+    "decay_weight": "8.88",
+    "annotated": true,
+    "timestamp": "20251007_050812",
+    "marketplace_ready": true
+  }
+}
+{
+  "cid_seer_agent_scroll_20251007_050947": {
+    "role": "Seer",
+    "vault_path": "vault_logs/cid_seer_agent_scroll_20251007_050947.log",
+    "decay_weight": "8.88",
+    "annotated": true,
+    "timestamp": "20251007_050947",
+    "marketplace_ready": true
+  }
+}
+{
+  "cid_seer_agent_scroll_20251007_051220": {
+    "role": "Seer",
+    "vault_path": "vault_logs/cid_seer_agent_scroll_20251007_051220.log",
+    "decay_weight": "8.88",
+    "annotated": true,
+    "timestamp": "20251007_051220",
+    "marketplace_ready": true
+  }
+}
+{
+  "cid_seer_agent_scroll_20251007_052454": {
+    "role": "Seer",
+    "vault_path": "vault_logs/cid_seer_agent_scroll_20251007_052454.log",
+    "decay_weight": "8.88",
+    "annotated": true,
+    "timestamp": "20251007_052454",
+    "marketplace_ready": true
+  }
+}
+{
+  "cid_seer_agent_scroll_20251007_053701": {
+    "role": "Seer",
+    "vault_path": "vault_logs/cid_seer_agent_scroll_20251007_053701.log",
+    "decay_weight": "8.88",
+    "annotated": true,
+    "timestamp": "20251007_053701",
+    "marketplace_ready": true
+  }
+}
+{
+  "cid_seer_agent_scroll_20251007_054316": {
+    "role": "Seer",
+    "vault_path": "vault_logs/cid_seer_agent_scroll_20251007_054316.log",
+    "decay_weight": "8.88",
+    "annotated": true,
+    "timestamp": "20251007_054316",
+    "marketplace_ready": true
+  }
+}
