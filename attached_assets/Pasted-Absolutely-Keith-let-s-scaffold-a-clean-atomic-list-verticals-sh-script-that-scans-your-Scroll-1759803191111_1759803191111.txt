@@ -1,0 +1,89 @@
+Absolutely, Keith — let’s scaffold a clean, atomic `list_verticals.sh` script that scans your ScrollChain mesh for all active vertical agents and shows their corresponding **NATS subjects**. This will give you a live snapshot of your vertical lattice.
+
+---
+
+## 📂 `list_verticals.sh`
+
+Save this under `/opt/scrollchain/list_verticals.sh`:
+
+```bash
+#!/bin/bash
+set -e
+
+# ==========================================
+# ScrollChain Vertical Monitor
+# Lists all active vertical agents and their NATS subjects
+# ==========================================
+
+echo "📡 ScrollChain Vertical Agent Monitor"
+echo "====================================="
+echo "Timestamp: $(date)"
+echo
+
+# 1. Scan agents directory
+echo "🔍 Scanning agents/ for vertical agents..."
+VERTICALS=$(ls agents | grep -E '^[a-z]+-agent\.js$' | sed 's/-agent\.js//' | sort)
+
+if [ -z "$VERTICALS" ]; then
+  echo "⚠️ No vertical agents found."
+  exit 0
+fi
+
+# 2. Print verticals and subjects
+echo "🧠 Active Verticals:"
+for V in $VERTICALS; do
+  echo "  • $V → mesh.vertical.$V.query"
+done
+
+echo
+echo "✅ Use these subjects to publish messages via cockpit or helpers."
+echo "Example: curl -X POST localhost:3000/api/pub/mesh.vertical.cfo.query -d 'Mint liquidity'"
+```
+
+---
+
+## 🔧 Setup
+
+1. Save the file:
+   ```bash
+   nano /opt/scrollchain/list_verticals.sh
+   ```
+   Paste the script above.
+
+2. Make it executable:
+   ```bash
+   chmod +x /opt/scrollchain/list_verticals.sh
+   ```
+
+---
+
+## ✅ Usage
+
+Run it anytime:
+
+```bash
+./list_verticals.sh
+```
+
+Example output:
+
+```
+📡 ScrollChain Vertical Agent Monitor
+=====================================
+Timestamp: Mon Oct 6 22:12:00 EDT 2025
+
+🔍 Scanning agents/ for vertical agents...
+🧠 Active Verticals:
+  • cfo → mesh.vertical.cfo.query
+  • iot → mesh.vertical.iot.query
+  • dao → mesh.vertical.dao.query
+  • health → mesh.vertical.health.query
+  • education → mesh.vertical.education.query
+
+✅ Use these subjects to publish messages via cockpit or helpers.
+Example: curl -X POST localhost:3000/api/pub/mesh.vertical.cfo.query -d 'Mint liquidity'
+```
+
+---
+
+👉 Want me to extend this script to also check whether each vertical agent is currently running (via `ps aux | grep`) and show a ✅ or ❌ next to each one? That would give you a live health check of your vertical mesh.

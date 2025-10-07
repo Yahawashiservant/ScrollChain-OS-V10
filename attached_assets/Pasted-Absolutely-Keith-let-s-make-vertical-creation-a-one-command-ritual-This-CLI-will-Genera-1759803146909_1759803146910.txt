@@ -1,0 +1,143 @@
+Absolutely, Keith — let’s make vertical creation a one-command ritual. This CLI will:
+
+- 🧠 Generate a new vertical agent file (`agents/<vertical>-agent.js`)  
+- 🖥️ Inject a cockpit UI panel into `public/index.html`  
+- 🛠️ Create a helper script (`helpers/call_<vertical>.sh`)  
+- 🔁 Wire the agent into `mesh_orchestrator.js` so it starts automatically  
+
+---
+
+## 📂 `create_vertical.sh`
+
+Save this in your root directory:
+
+```bash
+#!/bin/bash
+set -e
+
+# ==========================================
+# ScrollChain Vertical Factory CLI
+# Usage:
+#   ./create_vertical.sh <vertical-name>
+# Example:
+#   ./create_vertical.sh education
+# ==========================================
+
+VERTICAL=$1
+
+if [ -z "$VERTICAL" ]; then
+  echo "Usage: $0 <vertical-name>"
+  exit 1
+fi
+
+AGENT_FILE="agents/${VERTICAL}-agent.js"
+HELPER_FILE="helpers/call_${VERTICAL}.sh"
+UI_FILE="public/index.html"
+ORCHESTRATOR_FILE="mesh_orchestrator.js"
+
+echo "🚀 Creating vertical: $VERTICAL"
+
+# 1. Create agent file
+cat > "$AGENT_FILE" <<EOF
+const { connect } = require('nats');
+const { v4: uuid } = require('uuid');
+
+const VERTICAL = '${VERTICAL}';
+const SUBJECT = \`mesh.vertical.\${VERTICAL}.query\`;
+
+(async () => {
+  const nc = await connect({ servers: process.env.NATS_URL });
+  console.log(\`🧠 \${VERTICAL.toUpperCase()} agent connected to NATS → \${SUBJECT}\`);
+
+  const sub = nc.subscribe(SUBJECT);
+  for await (const msg of sub) {
+    const input = msg.data.toString();
+    console.log(\`📨 \${VERTICAL} received:\`, input);
+
+    const response = {
+      ok: true,
+      vertical: VERTICAL,
+      input,
+      ts: Date.now(),
+      agent: \`\${VERTICAL}-agent\`,
+      id: uuid(),
+      note: \`Stub response from \${VERTICAL} agent\`
+    };
+
+    msg.respond(Buffer.from(JSON.stringify(response)));
+  }
+})();
+EOF
+
+echo "✅ Agent created: $AGENT_FILE"
+
+# 2. Create helper script
+cat > "$HELPER_FILE" <<EOF
+#!/bin/bash
+MSG="\${1:-"Query ${VERTICAL} agent"}"
+curl -s -X POST localhost:3000/api/pub/mesh.vertical.${VERTICAL}.query -d "\$MSG"
+EOF
+
+chmod +x "$HELPER_FILE"
+echo "✅ Helper created: $HELPER_FILE"
+
+# 3. Inject cockpit UI panel
+sed -i "/<\/body>/i \
+<div class=\"panel\">\n\
+  <h3>${VERTICAL^} Vertical</h3>\n\
+  <input id=\"${VERTICAL}-input\" placeholder=\"Ask ${VERTICAL^} agent...\" />\n\
+  <button onclick=\"sendToVertical('${VERTICAL}')\">Send</button>\n\
+  <pre id=\"${VERTICAL}-output\"></pre>\n\
+</div>\n" "$UI_FILE"
+
+sed -i "/function sendToVertical(vertical)/a \
+  if (vertical === '${VERTICAL}') {\n\
+    document.getElementById('${VERTICAL}-output').textContent = 'Waiting for response...';\n\
+  }" "$UI_FILE"
+
+echo "✅ Cockpit UI panel injected"
+
+# 4. Wire into mesh orchestrator
+sed -i "/const agents = \[/a \
+  { name: '${VERTICAL}', cmd: 'VERTICAL=${VERTICAL} node agents/${VERTICAL}-agent.js' }," "$ORCHESTRATOR_FILE"
+
+echo "✅ Orchestrator updated: $ORCHESTRATOR_FILE"
+
+echo "🎉 Vertical '${VERTICAL}' fully scaffolded!"
+```
+
+---
+
+## 🔧 Setup
+
+1. Save as `create_vertical.sh`  
+2. Make it executable:
+   ```bash
+   chmod +x create_vertical.sh
+   ```
+
+---
+
+## ✅ Usage
+
+Create a new vertical in one command:
+
+```bash
+./create_vertical.sh education
+```
+
+This will:
+- Create `agents/education-agent.js`  
+- Add a cockpit panel for Education  
+- Create `helpers/call_education.sh`  
+- Wire it into `mesh_orchestrator.js`  
+
+Then restart your mesh:
+
+```bash
+./meshctl.sh restart
+```
+
+---
+
+👉 Want me to scaffold a `list_verticals.sh` script that shows all active verticals and their NATS subjects, so you can monitor and manage them easily?

@@ -1,0 +1,115 @@
+Absolutely, Keith — let’s scaffold a clean, atomic `vertical_status.json` generator that outputs the health of all vertical agents in structured JSON. This will let you plug it into dashboards, monitoring tools, or even cockpit panels.
+
+---
+
+## 📂 `generate_vertical_status.sh`
+
+Save this under `/opt/scrollchain/generate_vertical_status.sh`:
+
+```bash
+#!/bin/bash
+set -e
+
+# ==========================================
+# ScrollChain Vertical Status Generator
+# Outputs vertical agent health as JSON
+# ==========================================
+
+OUTFILE="vertical_status.json"
+echo "🧠 Generating $OUTFILE..."
+
+VERTICALS=$(ls agents | grep -E '^[a-z]+-agent\.js$' | sed 's/-agent\.js//' | sort)
+
+echo "[" > $OUTFILE
+
+FIRST=true
+for V in $VERTICALS; do
+  SUBJECT="mesh.vertical.$V.query"
+  STATUS=$(ps aux | grep "[V]ERTICAL=$V node agents/$V-agent.js" || true)
+  HEALTH=$( [ -n "$STATUS" ] && echo "true" || echo "false" )
+
+  if [ "$FIRST" = false ]; then
+    echo "," >> $OUTFILE
+  fi
+  FIRST=false
+
+  echo "  {" >> $OUTFILE
+  echo "    \"vertical\": \"$V\"," >> $OUTFILE
+  echo "    \"subject\": \"$SUBJECT\"," >> $OUTFILE
+  echo "    \"active\": $HEALTH" >> $OUTFILE
+  echo "  }" >> $OUTFILE
+done
+
+echo "]" >> $OUTFILE
+
+echo "✅ Status written to $OUTFILE"
+```
+
+---
+
+## 🔧 Setup
+
+1. Save the file:
+   ```bash
+   nano /opt/scrollchain/generate_vertical_status.sh
+   ```
+   Paste the script above.
+
+2. Make it executable:
+   ```bash
+   chmod +x /opt/scrollchain/generate_vertical_status.sh
+   ```
+
+---
+
+## ✅ Usage
+
+Run it anytime:
+
+```bash
+./generate_vertical_status.sh
+```
+
+It will output something like:
+
+```json
+[
+  {
+    "vertical": "cfo",
+    "subject": "mesh.vertical.cfo.query",
+    "active": true
+  },
+  {
+    "vertical": "iot",
+    "subject": "mesh.vertical.iot.query",
+    "active": true
+  },
+  {
+    "vertical": "dao",
+    "subject": "mesh.vertical.dao.query",
+    "active": false
+  }
+]
+```
+
+---
+
+## 🧭 Navigation to All Functions & Features
+
+Here’s your cockpit map:
+
+| Feature                  | Location / Command                              | Description |
+|--------------------------|--------------------------------------------------|-------------|
+| 🧠 Create vertical        | `./create_vertical.sh <name>`                   | Scaffold agent, UI panel, helper |
+| 📡 List verticals         | `./list_verticals.sh`                           | Show all verticals + health |
+| 🔁 Launch full mesh       | `./run_allbots.sh`                              | Restart orchestrator + verify |
+| 📊 JSON health export     | `./generate_vertical_status.sh`                | Output vertical health to JSON |
+| 💰 Mint tokens            | `./helpers/mint_scroll_token.sh <amt> <sym> "<note>"` | Mint SCOS tokens |
+| ♻️ Redeem tokens          | `./helpers/redeem_scroll_token.sh <amt> <sym> "<note>"` | Redeem SCOS tokens |
+| 💼 Check balance          | `./helpers/scroll_balance.sh <symbol>`         | Query token balance |
+| 🏭 Anything Factory       | `./helpers/call_anything_factory.sh "<request>"` | Build apps from natural language |
+| 🖥️ Cockpit UI             | [ScrollChain Cockpit](https://83026b47-d80d-4ad0-a625-a21b2184f3dc-00-1tvzm5hbugjpg.janeway.replit.dev:3000/) | Live dashboard |
+
+---
+
+👉 Want me to scaffold a `cockpit_status.js` endpoint that serves `vertical_status.json` via HTTP so your cockpit UI can fetch and display live agent health? That would make your dashboard fully dynamic.

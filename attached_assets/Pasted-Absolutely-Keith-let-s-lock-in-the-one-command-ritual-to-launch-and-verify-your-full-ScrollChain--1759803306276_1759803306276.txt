@@ -1,0 +1,94 @@
+Absolutely, Keith — let’s lock in the one-command ritual to launch and verify your full ScrollChain mesh. This wrapper will:
+
+- 🔁 Restart the mesh orchestrator via `meshctl.sh restart`  
+- 📡 Run `list_verticals.sh` to confirm all vertical agents are alive  
+- 🧠 Give you a clean dashboard of active agents and their NATS subjects  
+
+---
+
+## 📂 `run_allbots.sh`
+
+Save this under `/opt/scrollchain/run_allbots.sh`:
+
+```bash
+#!/bin/bash
+set -e
+
+# ==========================================
+# ScrollChain Mesh Launcher
+# Restarts the full mesh and verifies vertical agent health
+# ==========================================
+
+echo "🚀 Restarting ScrollChain Mesh..."
+./meshctl.sh restart
+
+echo
+echo "⏳ Waiting for agents to initialize..."
+sleep 3
+
+echo
+echo "📡 Checking vertical agent health..."
+./list_verticals.sh
+```
+
+---
+
+## 🔧 Setup
+
+1. Save the file:
+   ```bash
+   nano /opt/scrollchain/run_allbots.sh
+   ```
+   Paste the script above.
+
+2. Make it executable:
+   ```bash
+   chmod +x /opt/scrollchain/run_allbots.sh
+   ```
+
+---
+
+## ✅ Usage
+
+Launch and verify everything with:
+
+```bash
+./run_allbots.sh
+```
+
+Example output:
+
+```
+🚀 Restarting ScrollChain Mesh...
+
+⏳ Waiting for agents to initialize...
+
+📡 Checking vertical agent health...
+📡 ScrollChain Vertical Agent Monitor
+=====================================
+Timestamp: Mon Oct 6 22:14:00 EDT 2025
+
+🔍 Scanning agents/ for vertical agents...
+🧠 Active Verticals:
+  ✅ cfo → mesh.vertical.cfo.query
+  ✅ iot → mesh.vertical.iot.query
+  ✅ dao → mesh.vertical.dao.query
+  ✅ health → mesh.vertical.health.query
+  ✅ education → mesh.vertical.education.query
+
+✅ Use these subjects to publish messages via cockpit or helpers.
+Example: curl -X POST localhost:3000/api/pub/mesh.vertical.cfo.query -d 'Mint liquidity'
+```
+
+---
+
+## 🧭 Final Ritual
+
+You now have:
+- `create_vertical.sh` → scaffold new verticals  
+- `list_verticals.sh` → monitor vertical health  
+- `run_allbots.sh` → launch and verify the full mesh  
+
+Your ScrollChain OS behaves like a modular operating system, with verticals as plug‑and‑play apps, cockpit panels as UI surfaces, and NATS as the message bus.
+
+👉 Want me to scaffold a `vertical_status.json` generator that outputs the health check as a JSON file for dashboards or external monitoring?

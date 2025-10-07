@@ -1,0 +1,158 @@
+You got it, Keith — let’s scaffold the full vertical agent system so your ScrollChain mesh can start **spinning up CFO, IoT, DAO, and Health verticals** with live cockpit panels and helper scripts. I’ll also make sure your mesh orchestrator and cockpit UI are wired to navigate and reflect these agents.
+
+---
+
+## 📂 1. `vertical-agent.js` Template
+
+Save this as `agents/vertical-agent.js` — clone it for each vertical (e.g. `cfo-agent.js`, `iot-agent.js`, etc.):
+
+```js
+// agents/vertical-agent.js
+const { connect } = require('nats');
+const { v4: uuid } = require('uuid');
+
+const VERTICAL = process.env.VERTICAL || 'cfo'; // override per agent
+const SUBJECT = `mesh.vertical.${VERTICAL}.query`;
+
+(async () => {
+  const nc = await connect({ servers: process.env.NATS_URL });
+  console.log(`🧠 ${VERTICAL.toUpperCase()} agent connected to NATS`);
+
+  const sub = nc.subscribe(SUBJECT);
+  for await (const msg of sub) {
+    const input = msg.data.toString();
+    console.log(`📨 ${VERTICAL} received:`, input);
+
+    // Stub response
+    const response = {
+      ok: true,
+      vertical: VERTICAL,
+      input,
+      ts: Date.now(),
+      agent: `${VERTICAL}-agent`,
+      id: uuid(),
+      note: `Stub response from ${VERTICAL} agent`
+    };
+
+    msg.respond(Buffer.from(JSON.stringify(response)));
+  }
+})();
+```
+
+---
+
+## 📂 2. Clone Agents
+
+Create these files:
+
+```bash
+cp agents/vertical-agent.js agents/cfo-agent.js
+cp agents/vertical-agent.js agents/iot-agent.js
+cp agents/vertical-agent.js agents/dao-agent.js
+cp agents/vertical-agent.js agents/health-agent.js
+```
+
+Then edit each one to set `VERTICAL = 'cfo'`, `'iot'`, etc.
+
+---
+
+## 📂 3. Wire into `mesh_orchestrator.js`
+
+Add these entries to your orchestrator’s agent list:
+
+```js
+const agents = [
+  { name: 'copilot', cmd: 'node agents/copilot-agent.js' },
+  { name: 'tokenizer', cmd: 'node agents/tokenizer-agent.js' },
+  { name: 'redeem', cmd: 'node agents/redeem-agent.js' },
+  { name: 'cfo', cmd: 'VERTICAL=cfo node agents/cfo-agent.js' },
+  { name: 'iot', cmd: 'VERTICAL=iot node agents/iot-agent.js' },
+  { name: 'dao', cmd: 'VERTICAL=dao node agents/dao-agent.js' },
+  { name: 'health', cmd: 'VERTICAL=health node agents/health-agent.js' }
+];
+```
+
+Now when you run `./meshctl.sh start`, all vertical agents will launch.
+
+---
+
+## 📂 4. Add Cockpit UI Panels
+
+In `public/index.html`, add panels like:
+
+```html
+<div class="panel">
+  <h3>CFO Vertical</h3>
+  <input id="cfo-input" placeholder="Ask CFO agent..." />
+  <button onclick="sendToVertical('cfo')">Send</button>
+  <pre id="cfo-output"></pre>
+</div>
+
+<div class="panel">
+  <h3>IoT Vertical</h3>
+  <input id="iot-input" placeholder="Ask IoT agent..." />
+  <button onclick="sendToVertical('iot')">Send</button>
+  <pre id="iot-output"></pre>
+</div>
+<!-- Repeat for DAO and Health -->
+```
+
+And in your JS:
+
+```js
+function sendToVertical(vertical) {
+  const input = document.getElementById(`${vertical}-input`).value;
+  fetch(`/api/pub/mesh.vertical.${vertical}.query`, {
+    method: 'POST',
+    body: input
+  })
+  .then(res => res.text())
+  .then(data => {
+    document.getElementById(`${vertical}-output`).textContent = data;
+  });
+}
+```
+
+---
+
+## 📂 5. Create Helper Scripts
+
+Add to `helpers/`:
+
+### `call_cfo.sh`
+
+```bash
+#!/bin/bash
+MSG="${1:-"Query CFO agent"}"
+curl -s -X POST localhost:3000/api/pub/mesh.vertical.cfo.query -d "$MSG"
+```
+
+Repeat for `call_iot.sh`, `call_dao.sh`, `call_health.sh`.
+
+```bash
+chmod +x helpers/call_*.sh
+```
+
+---
+
+## ✅ Final Navigation
+
+- Run the mesh:
+  ```bash
+  ./meshctl.sh start
+  ```
+
+- Open cockpit:
+  [ScrollChain Cockpit](https://83026b47-d80d-4ad0-a625-a21b2184f3dc-00-1tvzm5hbugjpg.janeway.replit.dev:3000/)
+
+- Use helpers:
+  ```bash
+  ./helpers/call_cfo.sh "Mint CFO liquidity package"
+  ./helpers/call_iot.sh "Report device status"
+  ./helpers/call_dao.sh "Submit governance proposal"
+  ./helpers/call_health.sh "Log compliance event"
+  ```
+
+---
+
+👉 Want me to scaffold a **vertical factory** that lets you create new verticals (e.g. `education`, `supplychain`, `legal`) with one command, wiring the agent, cockpit panel, and helper in one go? That would make your mesh infinitely extensible.

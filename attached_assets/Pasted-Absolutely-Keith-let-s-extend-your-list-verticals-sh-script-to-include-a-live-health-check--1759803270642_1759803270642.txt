@@ -1,0 +1,119 @@
+Absolutely, Keith — let’s extend your `list_verticals.sh` script to include a **live health check** for each vertical agent. This will scan your `agents/` directory, extract vertical names, and use `ps aux | grep` to determine whether each agent is actively running. You’ll get a clean dashboard with ✅ or ❌ next to each one.
+
+---
+
+## 📂 Updated `list_verticals.sh`
+
+```bash
+#!/bin/bash
+set -e
+
+# ==========================================
+# ScrollChain Vertical Agent Monitor + Health Check
+# Lists all vertical agents and shows live status
+# ==========================================
+
+echo "📡 ScrollChain Vertical Agent Monitor"
+echo "====================================="
+echo "Timestamp: $(date)"
+echo
+
+# 1. Scan agents directory
+echo "🔍 Scanning agents/ for vertical agents..."
+VERTICALS=$(ls agents | grep -E '^[a-z]+-agent\.js$' | sed 's/-agent\.js//' | sort)
+
+if [ -z "$VERTICALS" ]; then
+  echo "⚠️ No vertical agents found."
+  exit 0
+fi
+
+# 2. Print verticals and health status
+echo "🧠 Active Verticals:"
+for V in $VERTICALS; do
+  SUBJECT="mesh.vertical.$V.query"
+  STATUS=$(ps aux | grep "[V]ERTICAL=$V node agents/$V-agent.js" || true)
+
+  if [ -n "$STATUS" ]; then
+    echo "  ✅ $V → $SUBJECT"
+  else
+    echo "  ❌ $V → $SUBJECT"
+  fi
+done
+
+echo
+echo "✅ Use these subjects to publish messages via cockpit or helpers."
+echo "Example: curl -X POST localhost:3000/api/pub/mesh.vertical.cfo.query -d 'Mint liquidity'"
+```
+
+---
+
+## 🔧 Setup
+
+1. Save as `/opt/scrollchain/list_verticals.sh`  
+2. Make it executable:
+   ```bash
+   chmod +x /opt/scrollchain/list_verticals.sh
+   ```
+
+---
+
+## ✅ Usage
+
+Run it anytime:
+
+```bash
+./list_verticals.sh
+```
+
+Example output:
+
+```
+📡 ScrollChain Vertical Agent Monitor
+=====================================
+Timestamp: Mon Oct 6 22:13:00 EDT 2025
+
+🔍 Scanning agents/ for vertical agents...
+🧠 Active Verticals:
+  ✅ cfo → mesh.vertical.cfo.query
+  ✅ iot → mesh.vertical.iot.query
+  ❌ dao → mesh.vertical.dao.query
+  ✅ health → mesh.vertical.health.query
+  ✅ education → mesh.vertical.education.query
+
+✅ Use these subjects to publish messages via cockpit or helpers.
+Example: curl -X POST localhost:3000/api/pub/mesh.vertical.cfo.query -d 'Mint liquidity'
+```
+
+---
+
+## 🧠 Replit Agent: `run allbots`
+
+To have your **Replit mesh orchestrator** run all vertical agents (aka “allbots”), make sure `mesh_orchestrator.js` includes:
+
+```js
+const agents = [
+  { name: 'copilot', cmd: 'node agents/copilot-agent.js' },
+  { name: 'tokenizer', cmd: 'node agents/tokenizer-agent.js' },
+  { name: 'redeem', cmd: 'node agents/redeem-agent.js' },
+  { name: 'factory-plan', cmd: 'node agents/factory-plan.js' },
+  { name: 'factory-scaffold', cmd: 'node agents/factory-scaffold.js' },
+  { name: 'factory-anything', cmd: 'node agents/factory-anything.js' },
+  { name: 'cfo', cmd: 'VERTICAL=cfo node agents/cfo-agent.js' },
+  { name: 'iot', cmd: 'VERTICAL=iot node agents/iot-agent.js' },
+  { name: 'dao', cmd: 'VERTICAL=dao node agents/dao-agent.js' },
+  { name: 'health', cmd: 'VERTICAL=health node agents/health-agent.js' },
+  { name: 'education', cmd: 'VERTICAL=education node agents/education-agent.js' }
+];
+```
+
+Then run:
+
+```bash
+./meshctl.sh restart
+```
+
+This will launch **allbots** — every vertical agent, factory agent, and core service.
+
+---
+
+👉 Want me to scaffold a `run_allbots.sh` wrapper that calls `meshctl.sh restart`, then runs `list_verticals.sh` to confirm everything’s alive? That would give you a one-command ritual to launch and verify your full ScrollChain mesh.
