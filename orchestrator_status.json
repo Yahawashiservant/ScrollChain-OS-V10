@@ -2,112 +2,112 @@
   {
     "agent": "climate",
     "file": "climate-agent.js",
-    "pid": 27835,
+    "pid": 19352,
     "active": false,
     "subject": "mesh.agent.climate.query"
   },
   {
     "agent": "compliance",
     "file": "compliance-agent.js",
-    "pid": 27836,
+    "pid": 19353,
     "active": false,
     "subject": "mesh.agent.compliance.query"
   },
   {
     "agent": "education",
     "file": "education-agent.js",
-    "pid": 27837,
+    "pid": 19354,
     "active": false,
     "subject": "mesh.agent.education.query"
   },
   {
     "agent": "energy",
     "file": "energy-agent.js",
-    "pid": 27838,
+    "pid": 19355,
     "active": false,
     "subject": "mesh.agent.energy.query"
   },
   {
     "agent": "factory-anything",
     "file": "factory-anything.js",
-    "pid": 27839,
+    "pid": 19356,
     "active": false,
     "subject": "mesh.agent.factory-anything.query"
   },
   {
     "agent": "factory-deploy",
     "file": "factory-deploy.js",
-    "pid": 27845,
+    "pid": 19363,
     "active": false,
     "subject": "mesh.agent.factory-deploy.query"
   },
   {
     "agent": "factory-plan",
     "file": "factory-plan.js",
-    "pid": 27846,
+    "pid": 19371,
     "active": false,
     "subject": "mesh.agent.factory-plan.query"
   },
   {
     "agent": "factory-scaffold",
     "file": "factory-scaffold.js",
-    "pid": 27874,
+    "pid": 19376,
     "active": false,
     "subject": "mesh.agent.factory-scaffold.query"
   },
   {
     "agent": "governance",
     "file": "governance-agent.js",
-    "pid": 27878,
+    "pid": 19388,
     "active": false,
     "subject": "mesh.agent.governance.query"
   },
   {
     "agent": "identity",
     "file": "identity-agent.js",
-    "pid": 27890,
+    "pid": 19398,
     "active": false,
     "subject": "mesh.agent.identity.query"
   },
   {
     "agent": "legal",
     "file": "legal-agent.js",
-    "pid": 27892,
+    "pid": 19402,
     "active": false,
     "subject": "mesh.agent.legal.query"
   },
   {
     "agent": "logistics",
     "file": "logistics-agent.js",
-    "pid": 27898,
+    "pid": 19410,
     "active": false,
     "subject": "mesh.agent.logistics.query"
   },
   {
     "agent": "media",
     "file": "media-agent.js",
-    "pid": 27900,
+    "pid": 19414,
     "active": false,
     "subject": "mesh.agent.media.query"
   },
   {
     "agent": "research",
     "file": "research-agent.js",
-    "pid": 27909,
+    "pid": 19434,
     "active": false,
     "subject": "mesh.agent.research.query"
   },
   {
     "agent": "supplychain",
     "file": "supplychain-agent.js",
-    "pid": 27914,
+    "pid": 19437,
     "active": false,
     "subject": "mesh.agent.supplychain.query"
   },
   {
     "agent": "treasury",
     "file": "treasury-agent.js",
-    "pid": 27917,
+    "pid": 19438,
     "active": false,
     "subject": "mesh.agent.treasury.query"
   }
