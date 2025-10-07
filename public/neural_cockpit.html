@@ -1,0 +1,533 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ScrollChain Neural Cockpit</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Orbitron', monospace;
+      background: #000000;
+      color: #00ffe0;
+      overflow-x: hidden;
+    }
+    
+    #neural-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      opacity: 0.3;
+    }
+    
+    .hud-container {
+      position: relative;
+      padding: 20px;
+      background: linear-gradient(135deg, rgba(0,10,20,0.95), rgba(0,20,40,0.95));
+      min-height: 100vh;
+    }
+    
+    .neural-header {
+      text-align: center;
+      margin-bottom: 40px;
+      animation: pulse-glow 2s infinite;
+    }
+    
+    .neural-header h1 {
+      font-size: 3rem;
+      background: linear-gradient(45deg, #00ffe0, #00ff88, #0088ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 40px rgba(0,255,224,0.5);
+    }
+    
+    .grid-layout {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    
+    .neural-panel {
+      background: rgba(0,20,40,0.8);
+      border: 2px solid #00ffe0;
+      border-radius: 15px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 0 30px rgba(0,255,224,0.2);
+      transition: all 0.3s ease;
+    }
+    
+    .neural-panel:hover {
+      border-color: #00ff88;
+      box-shadow: 0 0 50px rgba(0,255,136,0.4);
+      transform: translateY(-5px);
+    }
+    
+    .neural-panel h3 {
+      color: #00ffe0;
+      margin-bottom: 15px;
+      font-size: 1.3rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+    
+    .vertical-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px;
+      margin: 8px 0;
+      background: rgba(0,255,224,0.1);
+      border-radius: 8px;
+      border-left: 4px solid #00ffe0;
+      transition: all 0.2s;
+    }
+    
+    .vertical-status:hover {
+      background: rgba(0,255,224,0.2);
+      transform: translateX(5px);
+    }
+    
+    .status-active {
+      color: #00ff88;
+      text-shadow: 0 0 10px #00ff88;
+    }
+    
+    .status-inactive {
+      color: #ff4444;
+      text-shadow: 0 0 10px #ff4444;
+    }
+    
+    .neural-button {
+      background: linear-gradient(135deg, #00ffe0, #0088ff);
+      color: #000;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 25px;
+      font-family: 'Orbitron', monospace;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .neural-button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 30px rgba(0,255,224,0.6);
+    }
+    
+    .neural-input {
+      background: rgba(0,30,60,0.5);
+      border: 2px solid #00ffe0;
+      color: #00ffe0;
+      padding: 12px;
+      border-radius: 8px;
+      font-family: 'Orbitron', monospace;
+      width: 100%;
+      margin: 8px 0;
+    }
+    
+    .neural-input:focus {
+      outline: none;
+      border-color: #00ff88;
+      box-shadow: 0 0 20px rgba(0,255,136,0.3);
+    }
+    
+    .frequency-bars {
+      display: flex;
+      gap: 4px;
+      height: 60px;
+      align-items: flex-end;
+      margin: 15px 0;
+    }
+    
+    .freq-bar {
+      flex: 1;
+      background: linear-gradient(to top, #00ffe0, #0088ff);
+      border-radius: 4px 4px 0 0;
+      transition: height 0.2s;
+      animation: frequency-pulse 2s infinite;
+    }
+    
+    @keyframes frequency-pulse {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+    
+    @keyframes pulse-glow {
+      0%, 100% { text-shadow: 0 0 40px rgba(0,255,224,0.5); }
+      50% { text-shadow: 0 0 60px rgba(0,255,224,0.8); }
+    }
+    
+    .metric-display {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 15px;
+      margin: 15px 0;
+    }
+    
+    .metric-card {
+      background: rgba(0,255,224,0.1);
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+      border: 1px solid rgba(0,255,224,0.3);
+    }
+    
+    .metric-value {
+      font-size: 2rem;
+      font-weight: bold;
+      color: #00ff88;
+      text-shadow: 0 0 15px rgba(0,255,136,0.6);
+    }
+    
+    .metric-label {
+      font-size: 0.8rem;
+      color: #00ffe0;
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .console-output {
+      background: rgba(0,0,0,0.6);
+      border: 1px solid #00ffe0;
+      border-radius: 8px;
+      padding: 15px;
+      font-family: 'Courier New', monospace;
+      color: #00ff88;
+      max-height: 300px;
+      overflow-y: auto;
+      margin: 10px 0;
+    }
+    
+    .console-output::-webkit-scrollbar {
+      width: 8px;
+    }
+    
+    .console-output::-webkit-scrollbar-track {
+      background: rgba(0,255,224,0.1);
+    }
+    
+    .console-output::-webkit-scrollbar-thumb {
+      background: #00ffe0;
+      border-radius: 4px;
+    }
+    
+    .wave-visualizer {
+      height: 100px;
+      margin: 20px 0;
+      position: relative;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="neural-bg"></canvas>
+  
+  <div class="hud-container">
+    <div class="neural-header">
+      <h1>🧠 SCROLLCHAIN NEURAL COCKPIT</h1>
+      <p style="color: #0088ff;">Sovereign Intelligence Mesh Orchestrator</p>
+    </div>
+    
+    <div class="grid-layout">
+      <!-- Vertical Agent Status -->
+      <div class="neural-panel">
+        <h3>⚡ Vertical Agents</h3>
+        <button class="neural-button" onclick="refreshVerticals()">Refresh Status</button>
+        <div id="verticals-list"></div>
+      </div>
+      
+      <!-- System Metrics -->
+      <div class="neural-panel">
+        <h3>📊 System Metrics</h3>
+        <div class="metric-display">
+          <div class="metric-card">
+            <div class="metric-value" id="agent-count">0</div>
+            <div class="metric-label">Active Agents</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value" id="msg-count">0</div>
+            <div class="metric-label">Messages</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value" id="uptime">0h</div>
+            <div class="metric-label">Uptime</div>
+          </div>
+        </div>
+        <div class="frequency-bars" id="freq-bars"></div>
+      </div>
+      
+      <!-- Query Vertical -->
+      <div class="neural-panel">
+        <h3>🎯 Query Vertical Agent</h3>
+        <select id="vertical-select" class="neural-input">
+          <option>Select Vertical...</option>
+        </select>
+        <input id="query-input" class="neural-input" placeholder="Enter query..." />
+        <button class="neural-button" onclick="queryVertical()">Execute</button>
+        <div class="console-output" id="query-output">Awaiting command...</div>
+      </div>
+      
+      <!-- Live Console -->
+      <div class="neural-panel">
+        <h3>📡 Live Message Feed</h3>
+        <div class="console-output" id="live-feed"></div>
+      </div>
+      
+      <!-- Token Operations -->
+      <div class="neural-panel">
+        <h3>💰 Token Operations</h3>
+        <input id="token-amount" class="neural-input" placeholder="Amount" type="number" />
+        <input id="token-symbol" class="neural-input" placeholder="Symbol (e.g., SCOS)" />
+        <div style="display: flex; gap: 10px; margin-top: 10px;">
+          <button class="neural-button" onclick="mintToken()">Mint</button>
+          <button class="neural-button" onclick="redeemToken()">Redeem</button>
+          <button class="neural-button" onclick="checkBalance()">Balance</button>
+        </div>
+        <div class="console-output" id="token-output">Ready for operations...</div>
+      </div>
+      
+      <!-- Anything Factory -->
+      <div class="neural-panel">
+        <h3>🏭 Anything Factory</h3>
+        <input id="factory-query" class="neural-input" placeholder="Describe app to build..." />
+        <button class="neural-button" onclick="buildApp()">Build App</button>
+        <div class="console-output" id="factory-output">Factory ready...</div>
+      </div>
+    </div>
+    
+    <div class="neural-panel" style="grid-column: 1/-1;">
+      <h3>📈 Frequency Analysis</h3>
+      <canvas id="frequency-chart"></canvas>
+    </div>
+  </div>
+
+  <script>
+    // 3D Neural Background
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('neural-bg'), alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    
+    const geometry = new THREE.IcosahedronGeometry(1, 1);
+    const material = new THREE.MeshBasicMaterial({ 
+      color: 0x00ffe0, 
+      wireframe: true,
+      transparent: true,
+      opacity: 0.3
+    });
+    
+    const neurons = [];
+    for(let i = 0; i < 50; i++) {
+      const neuron = new THREE.Mesh(geometry, material);
+      neuron.position.set(
+        (Math.random() - 0.5) * 20,
+        (Math.random() - 0.5) * 20,
+        (Math.random() - 0.5) * 20
+      );
+      neuron.scale.set(0.1, 0.1, 0.1);
+      scene.add(neuron);
+      neurons.push(neuron);
+    }
+    
+    camera.position.z = 10;
+    
+    function animate() {
+      requestAnimationFrame(animate);
+      neurons.forEach(n => {
+        n.rotation.x += 0.01;
+        n.rotation.y += 0.01;
+      });
+      renderer.render(scene, camera);
+    }
+    animate();
+    
+    // WebSocket Connection
+    let ws;
+    let messageCount = 0;
+    const startTime = Date.now();
+    
+    function connectWS() {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+      
+      ws.onmessage = (e) => {
+        const msg = JSON.parse(e.data);
+        messageCount++;
+        document.getElementById('msg-count').textContent = messageCount;
+        
+        const feed = document.getElementById('live-feed');
+        const line = `[${new Date().toLocaleTimeString()}] ${msg.subject}\n${JSON.stringify(msg.data, null, 2)}\n\n`;
+        feed.textContent = line + feed.textContent.slice(0, 3000);
+      };
+    }
+    
+    connectWS();
+    
+    // Update metrics
+    setInterval(() => {
+      const hours = Math.floor((Date.now() - startTime) / 3600000);
+      document.getElementById('uptime').textContent = `${hours}h`;
+    }, 1000);
+    
+    // Refresh verticals
+    async function refreshVerticals() {
+      const res = await fetch('/api/status/verticals');
+      const data = await res.json();
+      
+      const list = document.getElementById('verticals-list');
+      const select = document.getElementById('vertical-select');
+      
+      list.innerHTML = '';
+      select.innerHTML = '<option>Select Vertical...</option>';
+      
+      let activeCount = 0;
+      data.forEach(v => {
+        if(v.active) activeCount++;
+        
+        const div = document.createElement('div');
+        div.className = 'vertical-status';
+        div.innerHTML = `
+          <span>${v.vertical.toUpperCase()}</span>
+          <span class="${v.active ? 'status-active' : 'status-inactive'}">
+            ${v.active ? '✅ ACTIVE' : '❌ OFFLINE'}
+          </span>
+        `;
+        list.appendChild(div);
+        
+        const opt = document.createElement('option');
+        opt.value = v.vertical;
+        opt.textContent = v.vertical.toUpperCase();
+        select.appendChild(opt);
+      });
+      
+      document.getElementById('agent-count').textContent = activeCount;
+    }
+    
+    // Query vertical
+    async function queryVertical() {
+      const vertical = document.getElementById('vertical-select').value;
+      const query = document.getElementById('query-input').value;
+      
+      if(!vertical || vertical === 'Select Vertical...') {
+        alert('Select a vertical first');
+        return;
+      }
+      
+      const res = await fetch(`/api/pub/mesh.vertical.${vertical}.query`, {
+        method: 'POST',
+        body: query
+      });
+      
+      const data = await res.text();
+      document.getElementById('query-output').textContent = data;
+    }
+    
+    // Token operations
+    async function mintToken() {
+      const amount = document.getElementById('token-amount').value;
+      const symbol = document.getElementById('token-symbol').value;
+      
+      const res = await fetch('/api/mint', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount, symbol })
+      });
+      
+      const data = await res.json();
+      document.getElementById('token-output').textContent = JSON.stringify(data, null, 2);
+    }
+    
+    async function redeemToken() {
+      const amount = document.getElementById('token-amount').value;
+      const symbol = document.getElementById('token-symbol').value;
+      
+      const res = await fetch('/api/redeem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount, symbol })
+      });
+      
+      const data = await res.json();
+      document.getElementById('token-output').textContent = JSON.stringify(data, null, 2);
+    }
+    
+    async function checkBalance() {
+      const symbol = document.getElementById('token-symbol').value;
+      const res = await fetch(`/api/balance/${symbol}`);
+      const data = await res.json();
+      document.getElementById('token-output').textContent = JSON.stringify(data, null, 2);
+    }
+    
+    // Build app
+    async function buildApp() {
+      const query = document.getElementById('factory-query').value;
+      document.getElementById('factory-output').textContent = 'Building...';
+      
+      const res = await fetch('/api/pub/factory.anything', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query })
+      });
+      
+      const data = await res.json();
+      document.getElementById('factory-output').textContent = JSON.stringify(data, null, 2);
+    }
+    
+    // Frequency bars
+    for(let i = 0; i < 20; i++) {
+      const bar = document.createElement('div');
+      bar.className = 'freq-bar';
+      bar.style.height = `${Math.random() * 60}px`;
+      bar.style.animationDelay = `${i * 0.1}s`;
+      document.getElementById('freq-bars').appendChild(bar);
+    }
+    
+    setInterval(() => {
+      document.querySelectorAll('.freq-bar').forEach(bar => {
+        bar.style.height = `${Math.random() * 60}px`;
+      });
+    }, 500);
+    
+    // Initialize
+    refreshVerticals();
+    setInterval(refreshVerticals, 30000);
+    
+    // Frequency Chart
+    const ctx = document.getElementById('frequency-chart').getContext('2d');
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: Array(20).fill('').map((_, i) => i),
+        datasets: [{
+          label: 'Neural Activity',
+          data: Array(20).fill(0).map(() => Math.random() * 100),
+          borderColor: '#00ffe0',
+          backgroundColor: 'rgba(0,255,224,0.1)',
+          tension: 0.4
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { labels: { color: '#00ffe0' } } },
+        scales: {
+          x: { ticks: { color: '#00ffe0' } },
+          y: { ticks: { color: '#00ffe0' } }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
