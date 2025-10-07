@@ -1,0 +1,15 @@
+[
+  {
+    "vertical": "education",
+    "subject": "mesh.vertical.education.query",
+    "active": false,
+    "pid": "null"
+  }
+,
+  {
+    "vertical": "supplychain",
+    "subject": "mesh.vertical.supplychain.query",
+    "active": false,
+    "pid": "null"
+  }
+]
