@@ -1,25 +1,39 @@
 
 #!/bin/bash
-set -e
+# Call the Anything Factory via NATS to build apps from natural language
 
-# Usage: ./helpers/call_anything_factory.sh "Build a simple API called hello-world"
+NATS_URL="${NATS_URL:-nats://demo.nats.io:4222}"
+QUERY="${1:-Build a simple web app called hello-mesh}"
 
-if [ $# -lt 1 ]; then
-  echo "Usage: $0 \"<app description>\""
-  exit 1
-fi
+# Use factory-anything.js to process the request
+node -e "
+const {connect,StringCodec} = require('nats');
+const sc = StringCodec();
 
-QUERY="$1"
-
-echo "🏭 Calling Anything Factory with: $QUERY"
-
-# Send request via NATS through cockpit
-curl -X POST http://localhost:3000/api/pub/factory.anything \
-  -H "Content-Type: application/json" \
-  -d "{
-    \"query\": \"$QUERY\",
-    \"timestamp\": $(date +%s)
-  }"
-
-echo ""
-echo "✅ Factory request sent. Check cockpit logs for results."
+(async()=>{
+  try {
+    const nc = await connect({servers: '${NATS_URL}'});
+    console.log('[factory.caller] Sending request to factory.anything...');
+    
+    const msg = await nc.request('factory.anything', 
+      sc.encode(JSON.stringify({query: '${QUERY}'})), 
+      {timeout: 180000}
+    );
+    
+    const result = JSON.parse(sc.decode(msg.data));
+    console.log('\\n[factory.caller] Result:');
+    console.log(JSON.stringify(result, null, 2));
+    
+    if (result.ok && result.deploy) {
+      console.log('\\n✅ App deployed successfully!');
+      console.log('📍 URL:', result.deploy.url);
+      console.log('📂 Directory:', result.dir);
+    }
+    
+    await nc.drain();
+  } catch(e) {
+    console.error('[factory.caller] Error:', e.message);
+    process.exit(1);
+  }
+})();
+"
