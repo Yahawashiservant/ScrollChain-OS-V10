@@ -1,4 +1,3 @@
-
 const express = require("express");
 const cors = require("cors");
 const WebSocket = require("ws");
@@ -21,12 +20,23 @@ const PORT = process.env.PORT || 3000;
 
   // WebSocket
   const wss = new WebSocket.Server({ server, path: "/ws" });
+  const clients = new Set(); // Keep track of connected clients
   function broadcast(obj) {
     const msg = JSON.stringify(obj);
-    wss.clients.forEach((c) => {
+    clients.forEach((c) => {
       if (c.readyState === WebSocket.OPEN) c.send(msg);
     });
   }
+
+  // WebSocket for live updates
+  wss.on('connection', (ws) => {
+    console.log('[WS] Client connected');
+    clients.add(ws);
+    ws.on('close', () => {
+      console.log('[WS] Client disconnected');
+      clients.delete(ws);
+    });
+  });
 
   // NATS
   const mesh = await initNats();
@@ -39,12 +49,12 @@ const PORT = process.env.PORT || 3000;
 
   // Routes
   app.get("/api/status", (_req, res) => res.json(statusReport(mesh, subjects)));
-  
+
   app.get("/api/systemd", async (_req, res) => {
     try { res.json(await fetchSystemd()); }
     catch (e) { res.status(500).json({ error: e.message }); }
   });
-  
+
   app.post("/api/pub/:subject", async (req, res) => {
     const subj = req.params.subject;
     const payload = req.body || {};
@@ -52,7 +62,7 @@ const PORT = process.env.PORT || 3000;
     broadcast({ subject: subj, data: payload });
     res.json({ ok: true, subject: subj });
   });
-  
+
   app.post("/api/llm/complete", async (req, res) => {
     const { prompt, system } = req.body || {};
     if (!prompt) return res.status(400).json({ error: "prompt required" });
