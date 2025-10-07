@@ -151,7 +151,8 @@
 
     // WebSocket connection
     function connectWS() {
-      ws = new WebSocket(`ws://${location.host}/ws`);
+      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${protocol}//${location.host}/ws`);
       
       ws.onopen = () => {
         console.log('[ws] connected');

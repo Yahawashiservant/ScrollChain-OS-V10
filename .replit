@@ -12,7 +12,7 @@ expertMode = true
 channel = "stable-25_05"
 
 [workflows]
-runButton = "ScrollChain Cockpit"
+runButton = "ScrollChain Mesh"
 
 [[workflows.workflow]]
 name = "Project"
@@ -47,3 +47,16 @@ args = "bash check_agent_activity.sh"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "npm run start"
+
+[[workflows.workflow]]
+name = "ScrollChain Mesh"
+author = 21347567
+mode = "sequential"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "bash check_agent_activity.sh"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "node mesh_orchestrator.js start"
