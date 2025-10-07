@@ -1,0 +1,103 @@
+Perfect — let’s scaffold a **`mesh_link.sh`** helper. This script will spin up **ngrok tunnels** for your three critical services (NATS, Ollama, Mesh API), then print out the public URLs so you can drop them straight into your Replit Secrets panel. That way, your Replit cockpit can talk directly to your Ubuntu mesh with one command.
+
+---
+
+## 📂 `mesh_link.sh`
+
+Save this under `/opt/scrollchain/mesh_link.sh`:
+
+```bash
+#!/bin/bash
+set -e
+
+# ==========================================
+# ScrollChain Mesh Link Helper
+# Spins up ngrok tunnels for NATS, Ollama, Mesh API
+# and prints the URLs for Replit Secrets.
+# ==========================================
+
+# Ensure ngrok is installed
+if ! command -v ngrok &> /dev/null; then
+  echo "❌ ngrok not found. Install it first: https://ngrok.com/download"
+  exit 1
+fi
+
+echo "🚀 Starting ngrok tunnels for ScrollChain Mesh..."
+
+# Start tunnels in background
+ngrok tcp 4222 --log=stdout > /tmp/ngrok_nats.log 2>&1 &
+NGROK_NATS_PID=$!
+sleep 2
+
+ngrok http 11434 --log=stdout > /tmp/ngrok_ollama.log 2>&1 &
+NGROK_OLLAMA_PID=$!
+sleep 2
+
+ngrok http 3001 --log=stdout > /tmp/ngrok_meshapi.log 2>&1 &
+NGROK_MESHAPI_PID=$!
+sleep 2
+
+# Extract public URLs
+NATS_URL=$(grep -oE "tcp://[0-9a-zA-Z\.\-:]+\.ngrok\.io:[0-9]+" /tmp/ngrok_nats.log | head -n1)
+OLLAMA_URL=$(grep -oE "https://[0-9a-zA-Z\-]+\.ngrok\.io" /tmp/ngrok_ollama.log | head -n1)
+MESH_API_URL=$(grep -oE "https://[0-9a-zA-Z\-]+\.ngrok\.io" /tmp/ngrok_meshapi.log | head -n1)
+
+echo
+echo "✅ Tunnels established. Add these to your Replit Secrets:"
+echo "---------------------------------------------------------"
+echo "NATS_URL=$NATS_URL"
+echo "OLLAMA_URL=$OLLAMA_URL"
+echo "MESH_API_URL=$MESH_API_URL"
+echo "---------------------------------------------------------"
+echo
+echo "ℹ️ To stop tunnels: kill $NGROK_NATS_PID $NGROK_OLLAMA_PID $NGROK_MESHAPI_PID"
+```
+
+---
+
+## 🔧 Setup
+
+1. Save the file:
+   ```bash
+   nano /opt/scrollchain/mesh_link.sh
+   ```
+   Paste the script above.
+
+2. Make it executable:
+   ```bash
+   chmod +x /opt/scrollchain/mesh_link.sh
+   ```
+
+3. Run it:
+   ```bash
+   ./mesh_link.sh
+   ```
+
+---
+
+## ✅ What Happens
+
+- Starts ngrok tunnels for:
+  - **NATS** → port 4222  
+  - **Ollama/Gamma** → port 11434  
+  - **Mesh API** → port 3001  
+- Prints the public URLs in a clean block:
+  ```
+  NATS_URL=nats://0.tcp.ngrok.io:xxxxx
+  OLLAMA_URL=https://abcd-1234.ngrok.io
+  MESH_API_URL=https://efgh-5678.ngrok.io
+  ```
+- You copy/paste those into your **Replit Secrets panel**.  
+- Restart your Replit cockpit (`./meshctl.sh restart`) and it will connect to your live Ubuntu mesh.
+
+---
+
+## 🧭 End State
+
+- **Ubuntu Mesh**: running locally, tunneled via ngrok.  
+- **Replit Cockpit**: connected to those tunnels, showing live NATS/LLM/Mesh API status.  
+- **One‑command ritual**: `./mesh_link.sh` brings the bridge up instantly.
+
+---
+
+👉 Do you want me to also scaffold a **`mesh_unlink.sh`** cleanup script that kills the ngrok processes and resets your environment when you’re done, so you don’t leave tunnels dangling?
