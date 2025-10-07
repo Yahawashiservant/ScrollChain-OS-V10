@@ -57,7 +57,12 @@ class MeshOrchestrator {
     await new Promise(resolve => setTimeout(resolve, 2000));
     
     // Start the main cockpit server
-    await this.startService('cockpit', 'node', ['src/server.js']);
+    await this.startService('cockpit', 'node', ['src/server.js'], {
+      env: {
+        PORT: '3000',
+        NATS_URL: process.env.NATS_URL || 'nats://demo.nats.io:4222'
+      }
+    });
 
     // Start tokenizer service (listens for dao.mint, dao.redeem, dao.balance)
     await this.startService('tokenizer', 'bash', ['ScrollChainOS/tokenization/init_tokenizer.sh'], {
