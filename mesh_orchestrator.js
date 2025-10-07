@@ -59,6 +59,11 @@ class MeshOrchestrator {
     // Start the main cockpit server
     await this.startService('cockpit', 'node', ['src/server.js']);
 
+    // Start tokenizer service (listens for dao.mint, dao.redeem, dao.balance)
+    await this.startService('tokenizer', 'bash', ['ScrollChainOS/tokenization/init_tokenizer.sh'], {
+      silent: true
+    });
+
     this.log('✅ Mesh services started');
   }
 
