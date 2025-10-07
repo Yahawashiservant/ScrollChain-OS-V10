@@ -64,6 +64,11 @@ class MeshOrchestrator {
       silent: true
     });
 
+    // Start Anything Factory agents
+    await this.startService('factory-plan', 'node', ['agents/factory-plan.js']);
+    await this.startService('factory-scaffold', 'node', ['agents/factory-scaffold.js']);
+    await this.startService('factory-anything', 'node', ['agents/factory-anything.js']);
+
     this.log('✅ Mesh services started');
   }
 
