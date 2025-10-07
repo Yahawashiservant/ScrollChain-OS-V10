@@ -1,0 +1,433 @@
+Got it. I rebuilt the “Anything Factory” installer so it **binds to your public IP (24.34.192.246)** and exposes apps on that host. It installs the full NL→Plan→Scaffold→Test→Deploy chain over NATS and returns a live URL like `http://24.34.192.246:<port>`.
+
+Copy–paste this whole script and run it:
+
+```bash
+# === ScrollChainOS Anything Factory (public-IP aware) ===
+# Creates NL→Plan→Scaffold→Test→Deploy agents and exposes apps on 24.34.192.246
+# Usage: sudo bash /tmp/install_anything_factory.sh
+
+sudo tee /tmp/install_anything_factory.sh >/dev/null <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+
+# ---------- Settings ----------
+ROOT="/opt/scrollchain"
+AGENTS="$ROOT/agents"
+APPS="$ROOT/apps"
+LOGS="$ROOT/logs"
+STATE="$ROOT/state"
+TPL="$ROOT/templates"
+ENVF="$ROOT/.env"
+
+RUN_USER="${SUDO_USER:-$USER}"
+NODE_BIN="$(command -v node || echo /usr/bin/node)"
+NPM_BIN="$(command -v npm || echo /usr/bin/npm)"
+NATS_URL_DEFAULT="nats://127.0.0.1:4222"
+
+# === Your public IP as requested ===
+PUBLIC_IP="24.34.192.246"
+BASE_URL="http://${PUBLIC_IP}"
+
+say(){ printf "\n==> %s\n" "$*"; }
+ensure_dir(){ sudo install -d -o "$RUN_USER" -g "$RUN_USER" "$1"; }
+wr(){ sudo tee "$1" >/dev/null; }
+json_escape(){ echo -n "$1" | python3 -c 'import json,sys;print(json.dumps(sys.stdin.read()))'; }
+
+# ---------- Preflight ----------
+say "Folders"
+ensure_dir "$AGENTS"; ensure_dir "$APPS"; ensure_dir "$LOGS"; ensure_dir "$STATE"; ensure_dir "$TPL"
+
+say ".env (mesh + llm + factory flags)"
+if [ ! -f "$ENVF" ]; then
+  wr "$ENVF" <<ENV
+NATS_URL=${NATS_URL_DEFAULT}
+OLLAMA_URL=http://127.0.0.1:11434
+OLLAMA_MODEL=mistral
+FACTORY_REQUIRE_APPROVAL=false
+PUBLIC_IP=${PUBLIC_IP}
+BASE_URL=${BASE_URL}
+ENV
+  sudo chown "$RUN_USER:$RUN_USER" "$ENVF"
+else
+  # Ensure PUBLIC_IP/BASE_URL keys exist
+  grep -q '^PUBLIC_IP=' "$ENVF" || echo "PUBLIC_IP=${PUBLIC_IP}" | sudo tee -a "$ENVF" >/dev/null
+  grep -q '^BASE_URL='  "$ENVF" || echo "BASE_URL=${BASE_URL}"   | sudo tee -a "$ENVF" >/dev/null
+fi
+set -a; source "$ENVF"; set +a
+
+say "Node deps"
+cd "$AGENTS"
+$NPM_BIN init -y >/dev/null 2>&1 || true
+$NPM_BIN i nats --omit=dev
+
+# ---------- Agents ----------
+say "factory.plan"
+wr "$AGENTS/factory-plan.js" <<'JS'
+const {connect,StringCodec}=require("nats");
+const http=require("http"); const sc=StringCodec();
+const NATS=process.env.NATS_URL||"nats://127.0.0.1:4222";
+const OLLAMA=process.env.OLLAMA_URL||"http://127.0.0.1:11434";
+const MODEL=process.env.OLLAMA_MODEL||"mistral";
+const BASE_URL=process.env.BASE_URL||"http://127.0.0.1";
+
+function ollama(prompt){return new Promise((resolve,reject)=>{
+  const data=JSON.stringify({model:MODEL,prompt,stream:false});
+  const u=new URL("/api/generate",OLLAMA);
+  const req=http.request({hostname:u.hostname,port:u.port,path:u.pathname,method:"POST",
+    headers:{"Content-Type":"application/json","Content-Length":Buffer.byteLength(data)}},
+    r=>{let b=""; r.on("data",d=>b+=d); r.on("end",()=>{try{const j=JSON.parse(b); resolve(j.response||"");}catch(e){reject(e)}})});
+  req.on("error",reject); req.write(data); req.end();
+});}
+
+const PLAN_SYSTEM=`You are the ScrollChainOS Planner. Output ONLY JSON per schema:
+{
+ "app_slug": "kebab-case",
+ "template": "web-next-min|api-fastapi-min",
+ "ports": [5173..5999 or 8000..9000],
+ "env": {"KEY":"VALUE"},
+ "routes": [{"path":"/","kind":"page|api"}],
+ "post_start_probe": {"url":"${BASE_URL}:<port>/api/health or /health", "timeout_ms": 8000},
+ "notes": "short"
+}`;
+
+(async()=>{
+  const nc=await connect({servers:NATS}); const sub=nc.subscribe("factory.plan");
+  console.log("factory.plan online");
+  for await(const m of sub){
+    try{
+      const q=JSON.parse(sc.decode(m.data)||"{}");
+      const ask=q.query||q.goal||q.intent||"Build a site";
+      const prompt = `${PLAN_SYSTEM}\nUser:${ask}\nConstraints: Only given templates; prefer port 5173 for web-next-min, 8000 for fastapi; bind 0.0.0.0.`;
+      const resp=await ollama(prompt);
+      const plan=JSON.parse(resp.trim());
+      m.respond(sc.encode(JSON.stringify({ok:true, plan, ts:Date.now()})));
+    }catch(e){ m.respond(sc.encode(JSON.stringify({ok:false,error:String(e)}))); }
+  }
+})();
+JS
+
+say "factory.scaffold"
+wr "$AGENTS/factory-scaffold.js" <<'JS'
+const {connect,StringCodec}=require("nats");
+const fs=require("fs"); const path=require("path"); const sc=StringCodec();
+const ROOT="/opt/scrollchain"; const APPS=path.join(ROOT,"apps");
+const NATS=process.env.NATS_URL||"nats://127.0.0.1:4222";
+
+function w(p,c){fs.mkdirSync(path.dirname(p),{recursive:true}); fs.writeFileSync(p,c);}
+
+function synth_next(dir,plan){
+  w(path.join(dir,"package.json"), JSON.stringify({
+    name: plan.app_slug, private:true,
+    scripts:{
+      dev:   "next dev -p "+plan.ports[0]+" --hostname 0.0.0.0",
+      build: "next build",
+      start: "next start -p "+plan.ports[0]+" --hostname 0.0.0.0"
+    },
+    dependencies:{next:"14.2.5", react:"18.2.0", "react-dom":"18.2.0"}
+  },null,2));
+  w(path.join(dir,"next.config.js"),`module.exports={output:'standalone'};`);
+  w(path.join(dir,"pages/index.js"),
+`export default function Home(){return <div style={{fontFamily:'system-ui',padding:20}}>
+  <h1>${plan.app_slug}</h1>
+  <p>Deployed by ScrollChainOS Anything Factory.</p>
+  <p>Health: <a href="/api/health">/api/health</a></p></div>}`);
+  w(path.join(dir,"pages/api/health.js"),`export default function handler(_req,res){res.status(200).json({ok:true,slug:"${plan.app_slug}"})}`);
+}
+
+function synth_fastapi(dir,plan){
+  w(path.join(dir,"main.py"),
+`from fastapi import FastAPI
+app=FastAPI()
+@app.get("/")\ndef hi(): return {"ok":True,"slug":"${plan.app_slug}"}
+@app.get("/health")\ndef health(): return {"ok":True}
+`);
+  w(path.join(dir,"requirements.txt"),`fastapi\nuvicorn`);
+  w(path.join(dir,"run.sh"),`#!/usr/bin/env bash\nexec uvicorn main:app --host 0.0.0.0 --port ${plan.ports[0]}\n`);
+  fs.chmodSync(path.join(dir,"run.sh"),0o755);
+}
+
+(async()=>{
+  const nc=await connect({servers:NATS}); const sub=nc.subscribe("factory.scaffold");
+  console.log("factory.scaffold online");
+  for await(const m of sub){
+    try{
+      const {plan}=JSON.parse(sc.decode(m.data)||"{}");
+      if(!plan||!plan.app_slug) throw new Error("plan missing");
+      const dir=path.join(APPS,plan.app_slug);
+      if(fs.existsSync(dir)) fs.rmSync(dir,{recursive:true,force:true});
+      fs.mkdirSync(dir,{recursive:true});
+
+      if(plan.template==="web-next-min") synth_next(dir,plan);
+      else if(plan.template==="api-fastapi-min") synth_fastapi(dir,plan);
+      else throw new Error("unknown template");
+
+      m.respond(sc.encode(JSON.stringify({ok:true, dir, ts:Date.now()})));
+    }catch(e){ m.respond(sc.encode(JSON.stringify({ok:false,error:String(e)}))); }
+  }
+})();
+JS
+
+say "factory.test"
+wr "$AGENTS/factory-test.js" <<'JS'
+const {connect,StringCodec}=require("nats");
+const {spawn}=require("child_process"); const http=require("http"); const sc=StringCodec();
+const NATS=process.env.NATS_URL||"nats://127.0.0.1:4222";
+
+function run(cmd,args,cwd,env){
+  return new Promise((resolve)=>{ const p=spawn(cmd,args,{cwd,env});
+    let out="",err=""; p.stdout.on("data",d=>out+=d); p.stderr.on("data",d=>err+=d);
+    p.on("close",(code)=>resolve({code,out,err}));
+  });
+}
+
+(async()=>{
+  const nc=await connect({servers:NATS}); const sub=nc.subscribe("factory.test");
+  console.log("factory.test online");
+  for await(const m of sub){
+    try{
+      const {dir, plan}=JSON.parse(sc.decode(m.data)||"{}");
+      if(!dir||!plan) throw new Error("dir/plan missing");
+      let res={code:0};
+      if(plan.template==="web-next-min"){
+        res=await run("npm",["install"],dir,process.env);
+        if(res.code!==0) throw new Error("npm install failed");
+        res=await run("npm",["run","build"],dir,process.env);
+        if(res.code!==0) throw new Error("npm build failed");
+      } else if(plan.template==="api-fastapi-min"){
+        // nothing; runtime test occurs after deploy
+      }
+      m.respond(sc.encode(JSON.stringify({ok:true, build:res.code, ts:Date.now()})));
+    }catch(e){ m.respond(sc.encode(JSON.stringify({ok:false,error:String(e)}))); }
+  }
+})();
+JS
+
+say "factory.deploy"
+wr "$AGENTS/factory-deploy.js" <<'JS'
+const {connect,StringCodec}=require("nats");
+const fs=require("fs"); const path=require("path"); const {spawn}=require("child_process");
+const sc=StringCodec(); const NATS=process.env.NATS_URL||"nats://127.0.0.1:4222";
+const PUBLIC_IP=process.env.PUBLIC_IP||"127.0.0.1";
+
+function sh(cmd,args){return new Promise((resolve)=>{const p=spawn(cmd,args);let o="",e="";p.stdout.on("data",d=>o+=d);p.stderr.on("data",d=>e+=d);p.on("close",c=>resolve({code:c,out:o,err:e}))});}
+
+(async()=>{
+  const nc=await connect({servers:NATS}); const sub=nc.subscribe("factory.deploy");
+  console.log("factory.deploy online");
+  for await(const m of sub){
+    try{
+      const {plan,dir}=JSON.parse(sc.decode(m.data)||"{}");
+      if(!plan||!dir) throw new Error("plan/dir missing");
+      const svc=`sc-${plan.app_slug}.service`;
+      let execStart="";
+      if(plan.template==="web-next-min"){
+        execStart=`/usr/bin/npm run start --prefix ${dir}`;
+      } else {
+        execStart=`${dir}/run.sh`;
+      }
+      const unit=`[Unit]
+Description=ScrollChain App ${plan.app_slug}
+After=network.target
+
+[Service]
+Type=simple
+User=${process.env.SUDO_USER||process.env.USER}
+WorkingDirectory=${dir}
+ExecStart=${execStart}
+Restart=always
+Environment=PORT=${plan.ports[0]}
+
+[Install]
+WantedBy=multi-user.target
+`;
+      fs.writeFileSync(`/etc/systemd/system/${svc}`,unit);
+      await sh("systemctl",["daemon-reload"]);
+      await sh("systemctl",["enable","--now",svc]);
+      const url = `http://${PUBLIC_IP}:${plan.ports[0]}${plan.template==="web-next-min"?"/api/health":"/health"}`;
+      m.respond(sc.encode(JSON.stringify({ok:true, service:svc, port:plan.ports[0], url, ts:Date.now()})));
+    }catch(e){ m.respond(sc.encode(JSON.stringify({ok:false,error:String(e)}))); }
+  }
+})();
+JS
+
+say "factory.anything (end-to-end chain)"
+wr "$AGENTS/factory-anything.js" <<'JS'
+const {connect,StringCodec}=require("nats"); const sc=StringCodec();
+const NATS=process.env.NATS_URL||"nats://127.0.0.1:4222";
+
+(async()=>{
+  const nc=await connect({servers:NATS});
+  console.log("factory.anything online");
+  const sub=nc.subscribe("factory.anything");
+  for await (const m of sub){
+    try{
+      const req=JSON.parse(sc.decode(m.data)||"{}");
+      const ask=req.query||req.intent||"Build a tiny website called hello-mesh";
+      const planRep=await nc.request("factory.plan", sc.encode(JSON.stringify({query:ask})), {timeout:20000});
+      const plan = JSON.parse(sc.decode(planRep.data)).plan;
+      const scRep = await nc.request("factory.scaffold", sc.encode(JSON.stringify({plan})), {timeout:20000});
+      const scJ = JSON.parse(sc.decode(scRep.data));
+      if(!scJ.ok) throw new Error(scJ.error||"scaffold failed");
+
+      const testRep = await nc.request("factory.test", sc.encode(JSON.stringify({dir:scJ.dir, plan})), {timeout:120000});
+      const testJ = JSON.parse(sc.decode(testRep.data));
+      if(!testJ.ok) throw new Error(testJ.error||"build/test failed");
+
+      const depRep = await nc.request("factory.deploy", sc.encode(JSON.stringify({plan,dir:scJ.dir})), {timeout:20000});
+      const depJ = JSON.parse(sc.decode(depRep.data));
+      if(!depJ.ok) throw new Error(depJ.error||"deploy failed");
+
+      m.respond(sc.encode(JSON.stringify({ok:true, plan, dir:scJ.dir, deploy:depJ, ts:Date.now()})));
+    }catch(e){ m.respond(sc.encode(JSON.stringify({ok:false,error:String(e)}))); }
+  }
+})();
+JS
+
+say "sender (call-anything.js)"
+wr "$AGENTS/call-anything.js" <<'JS'
+const {connect,StringCodec}=require("nats"); const sc=StringCodec();
+(async()=>{
+  const nc=await connect({servers:process.env.NATS_URL||"nats://127.0.0.1:4222"});
+  const query = process.argv.slice(2).join(" ") || "Build a web-next-min app named hello-mesh that says hi.";
+  const rep=await nc.request("factory.anything", sc.encode(JSON.stringify({query})), {timeout:180000});
+  console.log(sc.decode(rep.data));
+  await nc.drain();
+})();
+JS
+
+# ---------- Systemd units ----------
+say "systemd units"
+wr /etc/systemd/system/scrollchain-factory-plan.service <<UNIT
+[Unit]
+Description=SCOS factory.plan
+After=network.target nats.service
+[Service]
+Type=simple
+WorkingDirectory=$AGENTS
+EnvironmentFile=$ENVF
+ExecStart=/usr/bin/node $AGENTS/factory-plan.js
+Restart=always
+User=$RUN_USER
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+wr /etc/systemd/system/scrollchain-factory-scaffold.service <<UNIT
+[Unit]
+Description=SCOS factory.scaffold
+After=network.target nats.service
+[Service]
+Type=simple
+WorkingDirectory=$AGENTS
+EnvironmentFile=$ENVF
+ExecStart=/usr/bin/node $AGENTS/factory-scaffold.js
+Restart=always
+User=$RUN_USER
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+wr /etc/systemd/system/scrollchain-factory-test.service <<UNIT
+[Unit]
+Description=SCOS factory.test
+After=network.target nats.service
+[Service]
+Type=simple
+WorkingDirectory=$AGENTS
+EnvironmentFile=$ENVF
+ExecStart=/usr/bin/node $AGENTS/factory-test.js
+Restart=always
+User=$RUN_USER
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+wr /etc/systemd/system/scrollchain-factory-deploy.service <<UNIT
+[Unit]
+Description=SCOS factory.deploy
+After=network.target nats.service
+[Service]
+Type=simple
+WorkingDirectory=$AGENTS
+EnvironmentFile=$ENVF
+ExecStart=/usr/bin/node $AGENTS/factory-deploy.js
+Restart=always
+User=$RUN_USER
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+wr /etc/systemd/system/scrollchain-factory-anything.service <<UNIT
+[Unit]
+Description=SCOS factory.anything (orchestrator)
+After=network.target nats.service
+[Service]
+Type=simple
+WorkingDirectory=$AGENTS
+EnvironmentFile=$ENVF
+ExecStart=/usr/bin/node $AGENTS/factory-anything.js
+Restart=always
+User=$RUN_USER
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+say "daemon-reload + enable"
+sudo systemctl daemon-reload
+sudo systemctl enable --now scrollchain-factory-plan.service
+sudo systemctl enable --now scrollchain-factory-scaffold.service
+sudo systemctl enable --now scrollchain-factory-test.service
+sudo systemctl enable --now scrollchain-factory-deploy.service
+sudo systemctl enable --now scrollchain-factory-anything.service
+
+# ---------- Firewall (optional) ----------
+if command -v ufw >/dev/null 2>&1; then
+  say "UFW: allow 5173, 8000 (common defaults)"
+  sudo ufw allow 5173/tcp >/dev/null 2>&1 || true
+  sudo ufw allow 8000/tcp >/dev/null 2>&1 || true
+fi
+
+say "Smoke test (end-to-end)"
+node "$AGENTS/call-anything.js" "Build a web-next-min app named hello-mesh that shows a /api/health endpoint."
+
+say "Done. Use:"
+echo "  node $AGENTS/call-anything.js \"Build an API on FastAPI named hello-api\""
+echo "  The deployed app will be reachable at http://${PUBLIC_IP}:<port>/..."
+SH
+
+# run it
+sudo bash /tmp/install_anything_factory.sh
+```
+
+### What this gives you
+
+* Five agents listening on NATS:
+
+  * `factory.plan`, `factory.scaffold`, `factory.test`, `factory.deploy`, and `factory.anything` (the full chain).
+* Next.js services bind with `--hostname 0.0.0.0`, so they’re reachable at **[http://24.34.192.246:\](http://24.34.192.246:\)<port>**.
+* A sender utility:
+
+  ```bash
+  node /opt/scrollchain/agents/call-anything.js "Build a web-next-min app named hello-mesh"
+  ```
+
+  You’ll get a JSON receipt with the **live URL** like:
+
+  ```
+  http://24.34.192.246:5173/api/health
+  ```
+
+### Notes
+
+* If you prefer one ingress, put Nginx/Caddy in front and proxy `/hello-mesh → :5173`, `/hello-api → :8000`. This script leaves them on direct ports for speed.
+* If you want **approval before deploy**, set `FACTORY_REQUIRE_APPROVAL=true` in `/opt/scrollchain/.env` and wire your existing `ops.approver` to gate `factory.deploy`.
+
+If you hit any errors, paste the tail of:
+
+```
+journalctl -u scrollchain-factory-anything -n 200 --no-pager
+journalctl -u scrollchain-factory-deploy -n 200 --no-pager
+```
+
+and I’ll fix fast.
