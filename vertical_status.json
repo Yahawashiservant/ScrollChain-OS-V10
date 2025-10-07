@@ -1,5 +1,19 @@
 [
   {
+    "vertical": "climate",
+    "subject": "mesh.vertical.climate.query",
+    "active": false,
+    "pid": "null"
+  }
+,
+  {
+    "vertical": "compliance",
+    "subject": "mesh.vertical.compliance.query",
+    "active": false,
+    "pid": "null"
+  }
+,
+  {
     "vertical": "education",
     "subject": "mesh.vertical.education.query",
     "active": false,
@@ -7,8 +21,64 @@
   }
 ,
   {
+    "vertical": "energy",
+    "subject": "mesh.vertical.energy.query",
+    "active": false,
+    "pid": "null"
+  }
+,
+  {
+    "vertical": "governance",
+    "subject": "mesh.vertical.governance.query",
+    "active": false,
+    "pid": "null"
+  }
+,
+  {
+    "vertical": "identity",
+    "subject": "mesh.vertical.identity.query",
+    "active": false,
+    "pid": "null"
+  }
+,
+  {
+    "vertical": "legal",
+    "subject": "mesh.vertical.legal.query",
+    "active": false,
+    "pid": "null"
+  }
+,
+  {
+    "vertical": "logistics",
+    "subject": "mesh.vertical.logistics.query",
+    "active": false,
+    "pid": "null"
+  }
+,
+  {
+    "vertical": "media",
+    "subject": "mesh.vertical.media.query",
+    "active": false,
+    "pid": "null"
+  }
+,
+  {
+    "vertical": "research",
+    "subject": "mesh.vertical.research.query",
+    "active": false,
+    "pid": "null"
+  }
+,
+  {
     "vertical": "supplychain",
     "subject": "mesh.vertical.supplychain.query",
+    "active": false,
+    "pid": "null"
+  }
+,
+  {
+    "vertical": "treasury",
+    "subject": "mesh.vertical.treasury.query",
     "active": false,
     "pid": "null"
   }
