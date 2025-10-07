@@ -1,0 +1,98 @@
+Excellent — let’s scaffold the **`mint_scroll_token.sh`** helper so you can mint tokens on your private ScrollChain chain with a single command. This script will wrap the copilot call, pass in your parameters, and print the resulting plan/transaction hash.
+
+---
+
+## 📂 `mint_scroll_token.sh`
+
+Save this under `/opt/scrollchain/mint_scroll_token.sh`:
+
+```bash
+#!/bin/bash
+set -e
+
+# ==========================================
+# ScrollChain Token Mint Helper
+# Usage:
+#   ./mint_scroll_token.sh <amount> <symbol> "<note>"
+# Example:
+#   ./mint_scroll_token.sh 100000 SCOS "CFO liquidity package"
+# ==========================================
+
+if [ $# -lt 3 ]; then
+  echo "Usage: $0 <amount> <symbol> \"<note>\""
+  exit 1
+fi
+
+AMOUNT=$1
+SYMBOL=$2
+NOTE=$3
+
+echo "🚀 Minting $AMOUNT $SYMBOL tokens with note: $NOTE"
+
+# Call copilot agent with mint request
+node /opt/scrollchain/agents/call-copilot.js "mint $AMOUNT $SYMBOL tokens and return the plan for $NOTE"
+```
+
+---
+
+## 🔧 Setup
+
+1. Save the file:
+   ```bash
+   nano /opt/scrollchain/mint_scroll_token.sh
+   ```
+   Paste the script above.
+
+2. Make it executable:
+   ```bash
+   chmod +x /opt/scrollchain/mint_scroll_token.sh
+   ```
+
+---
+
+## ✅ Usage
+
+Now you can mint with one line:
+
+```bash
+./mint_scroll_token.sh 100000 SCOS "CFO liquidity package"
+```
+
+Expected output (on your private chain):
+
+```json
+{
+  "ok": true,
+  "action": "mint_token",
+  "network": "private",
+  "symbol": "SCOS",
+  "quantity": 100000,
+  "txHash": "0xabc123...789",
+  "policy": {
+    "royaltyPct": 2.5,
+    "transferLock": false
+  },
+  "meta": {
+    "source": "redeem-agent",
+    "ts": 1759798123456,
+    "note": "executed on private chain"
+  }
+}
+```
+
+---
+
+## 🧭 Next Steps
+
+- Tail redeem logs to confirm broadcast:
+  ```bash
+  journalctl -u scrollchain-redeem -f
+  ```
+- Verify the transaction landed on your private chain:
+  ```bash
+  curl -s -X POST --data '{"jsonrpc":"2.0","method":"eth_getTransactionReceipt","params":["0xabc123..."],"id":1}' $PRIVATE_CHAIN_RPC
+  ```
+
+---
+
+👉 With this helper, you’ve now got a **one‑liner mint ritual**. Do you want me to also scaffold a **`redeem_scroll_token.sh`** script so you can burn/redeem tokens back into the vault with the same simplicity?

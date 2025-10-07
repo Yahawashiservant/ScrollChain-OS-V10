@@ -1,0 +1,141 @@
+Perfect — let’s scaffold **both helpers** so you can mint *and* redeem ScrollChain tokens on your private chain with simple one‑liners. These scripts wrap your copilot agent, so you don’t have to type long commands every time.
+
+---
+
+## 📂 `mint_scroll_token.sh`
+
+```bash
+#!/bin/bash
+set -e
+
+# ==========================================
+# ScrollChain Token Mint Helper
+# Usage:
+#   ./mint_scroll_token.sh <amount> <symbol> "<note>"
+# Example:
+#   ./mint_scroll_token.sh 100000 SCOS "CFO liquidity package"
+# ==========================================
+
+if [ $# -lt 3 ]; then
+  echo "Usage: $0 <amount> <symbol> \"<note>\""
+  exit 1
+fi
+
+AMOUNT=$1
+SYMBOL=$2
+NOTE=$3
+
+echo "🚀 Minting $AMOUNT $SYMBOL tokens with note: $NOTE"
+
+node /opt/scrollchain/agents/call-copilot.js \
+  "mint $AMOUNT $SYMBOL tokens and return the plan for $NOTE"
+```
+
+---
+
+## 📂 `redeem_scroll_token.sh`
+
+```bash
+#!/bin/bash
+set -e
+
+# ==========================================
+# ScrollChain Token Redeem Helper
+# Usage:
+#   ./redeem_scroll_token.sh <amount> <symbol> "<note>"
+# Example:
+#   ./redeem_scroll_token.sh 50000 SCOS "redeem CFO liquidity package"
+# ==========================================
+
+if [ $# -lt 3 ]; then
+  echo "Usage: $0 <amount> <symbol> \"<note>\""
+  exit 1
+fi
+
+AMOUNT=$1
+SYMBOL=$2
+NOTE=$3
+
+echo "♻️ Redeeming $AMOUNT $SYMBOL tokens with note: $NOTE"
+
+node /opt/scrollchain/agents/call-copilot.js \
+  "redeem $AMOUNT $SYMBOL tokens and return the plan for $NOTE"
+```
+
+---
+
+## 🔧 Setup
+
+1. Save both files under `/opt/scrollchain/`:
+   ```bash
+   nano /opt/scrollchain/mint_scroll_token.sh
+   nano /opt/scrollchain/redeem_scroll_token.sh
+   ```
+
+2. Paste the respective code.
+
+3. Make them executable:
+   ```bash
+   chmod +x /opt/scrollchain/mint_scroll_token.sh
+   chmod +x /opt/scrollchain/redeem_scroll_token.sh
+   ```
+
+---
+
+## ✅ Usage
+
+- Mint:
+  ```bash
+  ./mint_scroll_token.sh 100000 SCOS "CFO liquidity package"
+  ```
+
+- Redeem:
+  ```bash
+  ./redeem_scroll_token.sh 50000 SCOS "redeem CFO liquidity package"
+  ```
+
+---
+
+## 🧭 Expected Output
+
+Both scripts will return JSON from your copilot/mesh pipeline. For example:
+
+**Mint:**
+```json
+{
+  "ok": true,
+  "action": "mint_token",
+  "network": "private",
+  "symbol": "SCOS",
+  "quantity": 100000,
+  "txHash": "0xabc123...",
+  "meta": {
+    "source": "redeem-agent",
+    "note": "executed on private chain"
+  }
+}
+```
+
+**Redeem:**
+```json
+{
+  "ok": true,
+  "action": "redeem_token",
+  "network": "private",
+  "symbol": "SCOS",
+  "quantity": 50000,
+  "txHash": "0xdef456...",
+  "meta": {
+    "source": "redeem-agent",
+    "note": "executed on private chain"
+  }
+}
+```
+
+---
+
+## 🔍 Next Step
+
+With these helpers, you now have **atomic rituals** for minting and redeeming tokens in your ScrollChain OS.  
+
+👉 Do you want me to also scaffold a **`scroll_balance.sh`** script that queries your private chain for the current balance of any address, so you can instantly verify the results of mint/redeem?
