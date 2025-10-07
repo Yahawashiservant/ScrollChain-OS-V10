@@ -1,0 +1,252 @@
+# Scrollchain mesh target systemd meta-unit
+
+You’re right: the mesh is more than tokenization. Let’s make it behave like a unified OS with a systemd target that brings up all core services (copilot, approver, tokenizer, vault, dashboard) in one command.
+
+---
+
+## Meta-unit target
+
+Save as `/etc/systemd/system/scrollchain-mesh.target`:
+
+```ini
+[Unit]
+Description=ScrollChain Mesh OS (unified target for core services)
+After=network.target
+Wants=scrollchain-copilot.service scrollchain-ops-approver.service scrollchain-tokenizer.service scrollchain-vault.service scrollchain-dashboard.service
+
+[Install]
+WantedBy=multi-user.target
+```
+
+---
+
+## Core service units
+
+Adjust paths to your actual install (the ones below match your SCOS fix pack and repo layout under `/opt/scrollchain`).
+
+### Copilot agent
+
+`/etc/systemd/system/scrollchain-copilot.service`
+
+```ini
+[Unit]
+Description=ScrollChain Copilot Agent
+After=network.target
+Wants=nats.service
+
+[Service]
+Type=simple
+User=keith
+WorkingDirectory=/opt/scrollchain
+EnvironmentFile=/opt/scrollchain/.env
+ExecStart=/usr/bin/node /opt/scrollchain/agents/call-copilot.js "bootstrap copilot agent"
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+```
+
+### Ops approver agent
+
+`/etc/systemd/system/scrollchain-ops-approver.service`
+
+```ini
+[Unit]
+Description=ScrollChain Ops Approver Agent
+After=network.target
+Wants=nats.service
+
+[Service]
+Type=simple
+User=keith
+WorkingDirectory=/opt/scrollchain
+EnvironmentFile=/opt/scrollchain/.env
+ExecStart=/usr/bin/node /opt/scrollchain/agents/approver.js
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+```
+
+### Tokenizer (Ollama/Gamma runtime)
+
+Pick the runtime you’re using. Example below uses Ollama; swap to Gamma if needed.
+
+`/etc/systemd/system/scrollchain-tokenizer.service`
+
+```ini
+[Unit]
+Description=ScrollChain Tokenizer (LLM substrate: Ollama/Gamma)
+After=network.target
+Wants=nats.service
+
+[Service]
+Type=simple
+User=keith
+WorkingDirectory=/opt/scrollchain
+EnvironmentFile=/opt/scrollchain/.env
+# Ollama: will bind 11434; if using Gamma, replace with its start command and port
+ExecStart=/usr/bin/ollama serve
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+```
+
+If you register tokenizer subjects via a small Node handler, add a second service (optional):
+
+`/etc/systemd/system/scrollchain-tokenizer-bridge.service`
+
+```ini
+[Unit]
+Description=ScrollChain Tokenizer ↔ NATS bridge
+After=scrollchain-tokenizer.service
+Wants=nats.service
+
+[Service]
+Type=simple
+User=keith
+WorkingDirectory=/opt/scrollchain
+EnvironmentFile=/opt/scrollchain/.env
+ExecStart=/usr/bin/node /opt/scrollchain/agents/tokenizer_bridge.js
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Add `scrollchain-tokenizer-bridge.service` to the `Wants=` list in the target if you use it.
+
+### Vault service
+
+Use the Vault sync/bind script you already have in the repo.
+
+`/etc/systemd/system/scrollchain-vault.service`
+
+```ini
+[Unit]
+Description=ScrollChain Vault Sync
+After=network.target
+Wants=nats.service
+
+[Service]
+Type=simple
+User=keith
+WorkingDirectory=/opt/scrollchain
+EnvironmentFile=/opt/scrollchain/.env
+ExecStart=/bin/bash /opt/scrollchain/vault_sync_service.sh
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+```
+
+### Dashboard (frontend cockpit)
+
+You already launched a dev server on 5173 in your fix pack; we’ll wrap your cockpit trigger script.
+
+`/etc/systemd/system/scrollchain-dashboard.service`
+
+```ini
+[Unit]
+Description=ScrollChain Cockpit Dashboard (frontend)
+After=network.target
+
+[Service]
+Type=simple
+User=keith
+WorkingDirectory=/opt/scrollchain
+EnvironmentFile=/opt/scrollchain/.env
+ExecStart=/bin/bash /opt/scrollchain/scrollchain_ui_trigger.sh
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+```
+
+If your UI runs via Node (e.g., `node /opt/scrollchain/src/server.js`) or Vite (`npm run dev`), swap the ExecStart accordingly.
+
+---
+
+## Mesh control script
+
+Drop a helper so you can manage the whole OS in one-liners.
+
+`/opt/scrollchain/meshctl.sh`
+
+```bash
+#!/bin/bash
+set -e
+cmd="${1:-status}"
+
+case "$cmd" in
+  start)   sudo systemctl start scrollchain-mesh.target ;;
+  stop)    sudo systemctl stop scrollchain-mesh.target ;;
+  restart) sudo systemctl restart scrollchain-mesh.target ;;
+  enable)  sudo systemctl enable scrollchain-mesh.target ;;
+  disable) sudo systemctl disable scrollchain-mesh.target ;;
+  status)
+    systemctl list-dependencies scrollchain-mesh.target
+    echo "----"
+    systemctl --no-pager status scrollchain-copilot.service scrollchain-ops-approver.service scrollchain-tokenizer.service scrollchain-vault.service scrollchain-dashboard.service || true
+    ;;
+  *)
+    echo "usage: meshctl.sh [start|stop|restart|enable|disable|status]" ; exit 1 ;;
+esac
+```
+
+```bash
+chmod +x /opt/scrollchain/meshctl.sh
+```
+
+---
+
+## Enable and launch the OS
+
+- Reload and enable the target:
+  - sudo systemctl daemon-reload
+  - sudo systemctl enable scrollchain-mesh.target
+  - sudo /opt/scrollchain/meshctl.sh start
+
+- Verify:
+  - /opt/scrollchain/meshctl.sh status
+  - journalctl -u scrollchain-tokenizer -u scrollchain-copilot -u scrollchain-ops-approver -u scrollchain-vault -u scrollchain-dashboard -f
+
+---
+
+## Quick mesh roundtrip checks
+
+- Ask for a tokenization plan:
+  - node /opt/scrollchain/agents/call-copilot.js "mint 100k SCOS test tokens and return the plan"
+
+- Ping the mesh:
+  - node /opt/scrollchain/agents/call-copilot.js "echo hello"
+
+- Watch subjects:
+  - nats sub 'mesh.>' -s "$NATS_URL"
+
+---
+
+## Notes
+
+- If WSL blocks user-level systemd, these system-wide units will still work. If you need full systemd in WSL, ensure `systemd=true` in `/etc/wsl.conf` and restart the distro.
+- Keep `/opt/scrollchain/.env` authoritative; all services load it via `EnvironmentFile` so your mesh, LLM, and cockpit stay aligned.
+- Once this is up, your mesh will publish state to your repo (via your commit agent), and Replit can pull and run the cockpit with your plan.
