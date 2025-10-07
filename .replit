@@ -1,3 +1,12 @@
+run = "./launch_mesh.sh"
+
+[env]
+NATS_URL = "nats://127.0.0.1:4222"
+
+[interpreter]
+command = ["bash"]
+
+
 run = "node server.js"
 modules = ["nodejs-20"]
 
