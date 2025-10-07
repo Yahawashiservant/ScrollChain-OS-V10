@@ -1,0 +1,75 @@
+Perfect — let’s close the loop so your **Replit cockpit** isn’t just a demo, but actually reflects your **Ubuntu ScrollChain mesh + private chain**. Right now, the cockpit is showing:
+
+- `NATS: Disconnected`  
+- `LLM: Not configured`  
+- `Mesh API: Not configured`  
+
+That means the Replit app doesn’t know how to reach your real mesh services. Here’s how to wire them together:
+
+---
+
+## 🔧 1. Expose Your Ubuntu Mesh to Replit
+Replit is running in the cloud, while your mesh is running locally in Ubuntu. To connect them:
+
+- Use a tunneling service like **ngrok**, **Cloudflare Tunnel**, or **Tailscale** to expose your Ubuntu services (NATS, Mesh API, Ollama/Gamma) to the internet securely.  
+- Example with ngrok:
+  ```bash
+  ngrok tcp 4222   # expose NATS broker
+  ngrok http 11434 # expose Ollama/Gamma
+  ngrok http 3001  # expose Mesh API (if you run one)
+  ```
+- Ngrok will give you public URLs like:
+  - `tcp://0.tcp.ngrok.io:xxxxx` → NATS  
+  - `https://abcd-1234.ngrok.io` → Mesh API  
+  - `https://efgh-5678.ngrok.io` → Ollama  
+
+---
+
+## 🔧 2. Configure Replit Secrets
+In your Replit project, open the **Secrets panel** (lock icon) and add:
+
+```ini
+NATS_URL=nats://0.tcp.ngrok.io:xxxxx
+MESH_API_URL=https://abcd-1234.ngrok.io
+OLLAMA_URL=https://efgh-5678.ngrok.io
+```
+
+(Replace with your actual ngrok endpoints.)
+
+---
+
+## 🔧 3. Update Cockpit Server
+Your `src/server.js` already reads from `.env`. Make sure it loads these variables:
+
+```js
+const NATS_URL = process.env.NATS_URL;
+const MESH_API_URL = process.env.MESH_API_URL;
+const OLLAMA_URL = process.env.OLLAMA_URL;
+```
+
+Then, in your cockpit UI (`public/index.html`), the status panel will reflect these values once the server connects.
+
+---
+
+## 🔧 4. Restart Replit Mesh
+In the Replit shell:
+
+```bash
+./meshctl.sh restart
+```
+
+This will restart the orchestrator and reconnect to your Ubuntu mesh.
+
+---
+
+## ✅ End State
+- **Cockpit in Replit** shows:
+  - `NATS: Connected`  
+  - `LLM: Connected`  
+  - `Mesh API: Connected`  
+- Live logs and token mint/redeem flows in Replit reflect your **real Ubuntu mesh + private chain**.  
+- You can mint/redeem tokens from Replit, and the transactions will actually execute on your private chain.
+
+---
+
+👉 Do you want me to scaffold a **`mesh_link.sh` helper** that automatically starts ngrok tunnels for NATS, Ollama, and Mesh API, then prints the URLs so you can paste them into Replit Secrets in one go? That would make linking cockpit ↔ mesh a one‑command ritual.
